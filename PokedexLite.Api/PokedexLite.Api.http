@@ -1,0 +1,6 @@
+@PokedexLite.Api_HostAddress = http://localhost:5127
+
+GET {{PokedexLite.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
