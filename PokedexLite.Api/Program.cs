@@ -1,7 +1,5 @@
-using PokeSharp.Api;
 using PokeSharp.Client;
 using PokeSharp.Extensions;
-using PokeSharp.Model;
 
 namespace PokedexLite.Api
 {
@@ -18,23 +16,15 @@ namespace PokedexLite.Api
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            //Configure PokéSharp Api
+            //Configure PokéSharp Api Client
             builder.ConfigureApi(options =>
             {
-                options.ConfigureJsonOptions(jsonOptions =>
-                {
-                    // Configure JSON Options
-                    jsonOptions.Converters.Add(new PokemonDetailJsonConverter());
-                });
-
                 options.AddApiHttpClients(client =>
                 {
-                    // Configure the HttpClient
                     client.BaseAddress = new Uri(ClientUtils.BASE_ADDRESS);
 
                 }, clientBuilder =>
                 {
-                    // Configure the HttpClientBuilder
                     clientBuilder
                         .AddTimeoutPolicy(TimeSpan.FromSeconds(5))
                         .AddCircuitBreakerPolicy(10, TimeSpan.FromSeconds(30));
