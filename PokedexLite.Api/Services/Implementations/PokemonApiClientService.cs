@@ -4,7 +4,8 @@ using PokeSharp.Model;
 
 namespace PokedexLite.Api.Services.Implementations;
 
-public class PokemonApiClientService(IPokemonApi pokemonApi, ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
+public class PokemonApiClientService(IPokemonApi pokemonApi,
+    ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
 {
     public IPokemonApi _pokemonApi = pokemonApi
         ?? throw new ArgumentNullException(nameof(pokemonApi));
