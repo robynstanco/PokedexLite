@@ -40,7 +40,6 @@ namespace PokedexLite.Api
                         .AddCircuitBreakerPolicy(10, TimeSpan.FromSeconds(30));
                 });
             });
-            builder.Services.AddSingleton<IPokemonApi, PokemonApi>();
 
             builder.Services.AddControllers();
 
