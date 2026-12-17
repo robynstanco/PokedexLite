@@ -1,60 +1,73 @@
+using PokedexLite.Api.Handlers;
+using PokedexLite.Api.Services.Implementations;
+using PokedexLite.Api.Services.Interfaces;
 using PokeSharp.Client;
 using PokeSharp.Extensions;
 
-namespace PokedexLite.Api
+namespace PokedexLite.Api;
+
+/// <summary>
+/// The application Program.cs.
+/// </summary>
+public class Program
 {
     /// <summary>
-    /// The application Program.cs
+    /// The starting point of the application.
     /// </summary>
-    public class Program
+    /// <param name="args">The application arguments, if any.</param>
+    public static void Main(string[] args)
     {
-        /// <summary>
-        /// The starting point of the application.
-        /// </summary>
-        /// <param name="args">The application arguments, if any.</param>
-        public static void Main(string[] args)
+        var builder = WebApplication.CreateBuilder(args);
+
+        // Configure PokéSharp Api Client.
+        builder.ConfigureApi(options =>
         {
-            var builder = WebApplication.CreateBuilder(args);
-
-            //Configure PokéSharp Api Client
-            builder.ConfigureApi(options =>
+            options.AddApiHttpClients(client =>
             {
-                options.AddApiHttpClients(client =>
-                {
-                    client.BaseAddress = new Uri(ClientUtils.BASE_ADDRESS);
+                client.BaseAddress = new Uri(ClientUtils.BASE_ADDRESS);
 
-                }, clientBuilder =>
-                {
-                    clientBuilder
-                        .AddTimeoutPolicy(TimeSpan.FromSeconds(5))
-                        .AddCircuitBreakerPolicy(10, TimeSpan.FromSeconds(30));
-                });
+            }, clientBuilder =>
+            {
+                clientBuilder
+                    .AddTimeoutPolicy(TimeSpan.FromSeconds(5))
+                    .AddCircuitBreakerPolicy(10, TimeSpan.FromSeconds(30));
             });
+        });
 
-            builder.Services.AddControllers();
+        builder.Services.AddControllers();
 
-            builder.Services.AddOpenApi();
-
-            var app = builder.Build();
-
-            // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
+        // Configure Global ProblemDetails and ExceptionHandlers.
+        builder.Services.AddProblemDetails(options =>
+        {
+            options.CustomizeProblemDetails = details =>
             {
-                app.MapOpenApi();
+                details.ProblemDetails.Extensions["traceId"] = details.HttpContext?.TraceIdentifier;
+                details.ProblemDetails.Extensions["timestamp"] = DateTime.UtcNow;
+            };
+        });
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-                app.UseSwaggerUI(options =>
-                {
-                    options.SwaggerEndpoint("/openapi/v1.json", "v1");
-                });
-            }
+        // Configure Additional Services.
+        builder.Services.AddLogging();
+        builder.Services.AddSingleton<IPokemonApiClientService, PokemonApiClientService>();
+        builder.Services.AddOpenApi();
 
-            app.UseHttpsRedirection();
+        var app = builder.Build();
 
-            app.UseAuthorization();
+        // Configure the HTTP request pipeline.
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapOpenApi();
 
-            app.MapControllers();
-
-            app.Run();
+            app.UseSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/openapi/v1.json", "v1");
+            });
         }
+
+        app.UseHttpsRedirection();
+        app.UseAuthorization();
+        app.MapControllers();
+        app.Run();
     }
 }
