@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="PokedexLite.Api.Tests/PokedexLite.Api.Tests.csproj" Id="678b14d1-19fb-4865-ac05-b329ff75ee6e" />
   <Project Path="PokedexLite.Api/PokedexLite.Api.csproj" />
 </Solution>

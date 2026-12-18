@@ -8,14 +8,13 @@ namespace PokedexLite.Api.Handlers;
 /// </summary>
 /// <param name="logger">The logger.</param>
 /// <param name="problemDetailsService">The problem details service.</param>
-public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, 
-    IProblemDetailsService problemDetailsService) : IExceptionHandler
+public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IProblemDetailsService problemDetailsService) : IExceptionHandler
 {
-    private readonly ILogger<GlobalExceptionHandler> _logger = 
-        logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger<GlobalExceptionHandler> _logger = logger 
+        ?? throw new ArgumentNullException(nameof(logger));
 
-    private readonly IProblemDetailsService _problemDetailsService = 
-        problemDetailsService ?? throw new ArgumentNullException(nameof(problemDetailsService));
+    private readonly IProblemDetailsService _problemDetailsService = problemDetailsService 
+        ?? throw new ArgumentNullException(nameof(problemDetailsService));
 
     /// <inheritdoc/>
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, 

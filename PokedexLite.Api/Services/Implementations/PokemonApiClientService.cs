@@ -1,16 +1,24 @@
-﻿using PokedexLite.Api.Services.Interfaces;
+﻿using Microsoft.Extensions.Caching.Memory;
+using PokedexLite.Api.Services.Interfaces;
 using PokeSharp.Api;
 using PokeSharp.Model;
 
 namespace PokedexLite.Api.Services.Implementations;
 
-public class PokemonApiClientService(IPokemonApi pokemonApi,
-    ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
+/// <summary> 
+/// The Pokémon Api Client Service Implementation.
+/// </summary>
+/// <param name="pokemonApi">The Pokémon Api client.</param>
+/// <param name="logger">The logger.</param>
+public class PokemonApiClientService(IPokemonApi pokemonApi, IMemoryCache cache, ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
 {
-    public IPokemonApi _pokemonApi = pokemonApi
+    private readonly IPokemonApi _pokemonApi = pokemonApi
         ?? throw new ArgumentNullException(nameof(pokemonApi));
 
-    public ILogger<PokemonApiClientService> _logger = logger
+    private readonly IMemoryCache _cache = cache
+        ?? throw new ArgumentNullException(nameof(cache));
+
+    private readonly ILogger<PokemonApiClientService> _logger = logger
         ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc/>
@@ -18,9 +26,19 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
     {
         _logger.LogInformation("Getting Pokémon detail for id: {id}", id);
 
-        var pokemonApiResult = await _pokemonApi.PokemonRetrieveOrDefaultAsync(id);
+        var cacheKey = $"pokemon:{id}";
 
-        var pokemonDetail = pokemonApiResult?.Ok();
+        var pokemonApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
+        {
+            entry.SetSlidingExpiration(TimeSpan.FromSeconds(30))
+             .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
+             .SetPriority(CacheItemPriority.High)
+             .SetSize(2048);
+
+            return await _pokemonApi.PokemonRetrieveOrDefaultAsync(id);
+        });
+
+        var pokemonDetail = pokemonApiResponse?.Ok();
         
         if(pokemonDetail is null)
         {

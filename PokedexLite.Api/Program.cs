@@ -47,7 +47,11 @@ public class Program
         });
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-        // Configure Additional Services.
+        // Configure caching, logging, OpenApi, and additional services.
+        builder.Services.AddMemoryCache(options =>
+        {
+            options.SizeLimit = 10_000;
+        });
         builder.Services.AddLogging();
         builder.Services.AddSingleton<IPokemonApiClientService, PokemonApiClientService>();
         builder.Services.AddOpenApi();

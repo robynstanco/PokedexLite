@@ -11,8 +11,8 @@ namespace PokedexLite.Api.Controllers;
 [ApiController]
 public class PokemonController(IPokemonApiClientService pokemonApiClientService) : ControllerBase
 {
-    private readonly IPokemonApiClientService _pokemonApiClientService = 
-        pokemonApiClientService ?? throw new ArgumentNullException(nameof(pokemonApiClientService));
+    private readonly IPokemonApiClientService _pokemonApiClientService = pokemonApiClientService 
+        ?? throw new ArgumentNullException(nameof(pokemonApiClientService));
 
     /// <summary>
     /// Get a Pokémon by id or friendly name.
