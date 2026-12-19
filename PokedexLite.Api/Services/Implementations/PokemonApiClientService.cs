@@ -10,7 +10,8 @@ namespace PokedexLite.Api.Services.Implementations;
 /// </summary>
 /// <param name="pokemonApi">The Pokémon Api client.</param>
 /// <param name="logger">The logger.</param>
-public class PokemonApiClientService(IPokemonApi pokemonApi, IMemoryCache cache, ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
+public class PokemonApiClientService(IPokemonApi pokemonApi, 
+    IMemoryCache cache, ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
 {
     private readonly IPokemonApi _pokemonApi = pokemonApi
         ?? throw new ArgumentNullException(nameof(pokemonApi));

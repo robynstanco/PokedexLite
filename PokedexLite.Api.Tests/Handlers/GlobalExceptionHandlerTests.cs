@@ -1,7 +1,125 @@
-﻿namespace PokedexLite.Api.Tests.Handlers;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Moq;
+using PokedexLite.Api.Handlers;
+
+namespace PokedexLite.Api.Tests.Handlers;
 
 [TestClass]
 public class GlobalExceptionHandlerTests
 {
-    //TODO: Add tests for GlobalExceptionHandler
+    private readonly Mock<ILogger<GlobalExceptionHandler>> _loggerMock = new();
+    private readonly Mock<IProblemDetailsService> _problemDetailsServiceMock = new();
+
+    private GlobalExceptionHandler? _handler;
+
+    [TestMethod]
+    public void ConstructorThrowsWhenLoggerIsNull()
+    {
+        // Assert
+        Assert.ThrowsExactly<ArgumentNullException>(() =>
+            new GlobalExceptionHandler(null!, _problemDetailsServiceMock.Object));
+    }
+
+    [TestMethod]
+    public void ConstructorThrowsWhenProblemDetailsServiceIsNull()
+    {
+        // Assert
+        Assert.ThrowsExactly<ArgumentNullException>(() =>
+            new GlobalExceptionHandler(_loggerMock.Object, null!));
+    }
+
+    [TestMethod]
+    [DataRow("ArgumentNullException", StatusCodes.Status400BadRequest)]
+    [DataRow("ArgumentException", StatusCodes.Status400BadRequest)]
+    [DataRow("KeyNotFoundException", StatusCodes.Status404NotFound)]
+    [DataRow("InvalidOperationException", StatusCodes.Status500InternalServerError)]
+    public async Task TryHandleAsyncMapsExceptionAndWritesProblemDetails(string exceptionName,int expectedStatusCode)
+    {
+        // Arrange
+        ProblemDetailsContext? capturedContext = null;
+
+        _problemDetailsServiceMock
+            .Setup(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()))
+            .Callback<ProblemDetailsContext>(context => capturedContext = context)
+            .ReturnsAsync(true);
+
+        _handler = new GlobalExceptionHandler(_loggerMock.Object, _problemDetailsServiceMock.Object);
+
+        var httpContext = new DefaultHttpContext
+        {
+            TraceIdentifier = "test-trace-id"
+        };
+        httpContext.Request.Path = "/api/pokemon/1";
+        var exception = CreateException(exceptionName);
+
+        // Act
+        var handled = await _handler.TryHandleAsync(httpContext, exception, CancellationToken.None);
+
+        // Assert
+        Assert.IsTrue(handled);
+        Assert.AreEqual(expectedStatusCode, httpContext.Response.StatusCode);
+        Assert.IsNotNull(capturedContext);
+        Assert.AreSame(httpContext, capturedContext.HttpContext);
+
+        var problemDetails = capturedContext.ProblemDetails;
+        Assert.AreEqual(expectedStatusCode, problemDetails.Status);
+        Assert.AreEqual("An unhandled exception occurred!", problemDetails.Title);
+        Assert.AreEqual(exception.Message, problemDetails.Detail);
+        Assert.AreEqual(httpContext.Request.Path.ToString(), problemDetails.Instance);
+        Assert.AreEqual("test-trace-id", problemDetails.Extensions["traceId"]);
+        Assert.IsInstanceOfType<DateTime>(problemDetails.Extensions["timestamp"]);
+
+        VerifyLog(LogLevel.Error, "test-trace-id");
+
+        _problemDetailsServiceMock
+            .Verify(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()), 
+            Times.Once);
+    }
+
+    [TestMethod]
+    public async Task TryHandleAsyncReturnsFalseAndLogsWhenProblemDetailsCannotBeWritten()
+    {
+        // Arrange
+        _problemDetailsServiceMock
+            .Setup(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()))
+            .ReturnsAsync(false);
+
+        _handler = new GlobalExceptionHandler(_loggerMock.Object, _problemDetailsServiceMock.Object);
+        var httpContext = new DefaultHttpContext
+        {
+            TraceIdentifier = "failed-write-trace-id"
+        };
+
+        // Act
+        var handled = await _handler.TryHandleAsync(httpContext,
+            new InvalidOperationException("Something went wrong"), CancellationToken.None);
+
+        // Assert
+        Assert.IsFalse(handled);
+        Assert.AreEqual(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
+
+        VerifyLog(LogLevel.Error, "Failed to write ProblemDetails response for TraceId: failed-write-trace-id");
+
+        _problemDetailsServiceMock
+            .Verify(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()),
+            Times.Once);
+    }
+
+    private static Exception CreateException(string exceptionName) => exceptionName switch
+    {
+        "ArgumentNullException" => new ArgumentNullException("name"),
+        "ArgumentException" => new ArgumentException("Invalid argument"),
+        "KeyNotFoundException" => new KeyNotFoundException("Not found"),
+        _ => new InvalidOperationException("Unexpected failure")
+    };
+
+    private void VerifyLog(LogLevel logLevel, string log)
+    {
+        _loggerMock
+            .Verify(x => x.Log(logLevel, It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains(log)),
+            It.IsAny<Exception>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 }
