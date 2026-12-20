@@ -14,6 +14,7 @@ public class PokemonApiClientServiceTests
     private readonly Mock<IMemoryCache> _cacheMock = new();
     private readonly Mock<ILogger<PokemonApiClientService>> _loggerMock = new();
     private readonly Mock<IPokemonRetrieveApiResponse> _pokemonRetrieveApiResponseMock = new();
+    private readonly Mock<IPokemonListApiResponse> _pokemonListApiResponseMock = new();
 
     private PokemonApiClientService? _pokemonApiClientService;
 
@@ -171,6 +172,132 @@ public class PokemonApiClientServiceTests
         _cacheMock.VerifyNoOtherCalls();
 
         _pokemonApiMock.Verify(api => api.PokemonRetrieveOrDefaultAsync(It.IsAny<string>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public async Task GetPokemonListLogsAndCallsClient()
+    {
+        // Arrange
+        SetupCacheMiss();
+        var limit = 20;
+        var offset = 40;
+        var expectedPokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
+
+        _pokemonListApiResponseMock
+            .Setup(response => response.Ok())
+            .Returns(expectedPokemonList);
+
+        _pokemonApiMock
+            .Setup(api => api.PokemonListOrDefaultAsync(limit, offset))
+            .ReturnsAsync(_pokemonListApiResponseMock.Object);
+
+        _pokemonApiClientService = new PokemonApiClientService(
+            _pokemonApiMock.Object,
+            _cacheMock.Object,
+            _loggerMock.Object);
+
+        // Act
+        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.AreSame(expectedPokemonList, pokemonList);
+
+        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit: 20 and offset: 40");
+
+        VerifyLog(LogLevel.Information, "Retrieved Pokémon list with limit: 20 and offset: 40");
+
+        _loggerMock.VerifyNoOtherCalls();
+
+        _pokemonApiMock
+            .Verify(api => api.PokemonListOrDefaultAsync(limit, offset),
+            Times.Once);
+
+        _pokemonApiMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task GetPokemonListReturnsNullWhenNotFound()
+    {
+        // Arrange
+        SetupCacheMiss();
+        var limit = 20;
+        var offset = 40;
+
+        _pokemonListApiResponseMock
+            .Setup(response => response.Ok())
+            .Returns((PaginatedPokemonSummaryList?)null);
+
+        _pokemonApiMock
+            .Setup(api => api.PokemonListOrDefaultAsync(limit, offset))
+            .ReturnsAsync(_pokemonListApiResponseMock.Object);
+
+        _pokemonApiClientService = new PokemonApiClientService(
+            _pokemonApiMock.Object,
+            _cacheMock.Object,
+            _loggerMock.Object);
+
+        // Act
+        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.IsNull(pokemonList);
+
+        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit: 20 and offset: 40");
+
+        VerifyLog(LogLevel.Warning, "Pokémon list not found with limit: 20 and offset: 40");
+
+        _loggerMock.VerifyNoOtherCalls();
+
+        _pokemonApiMock
+            .Verify(api => api.PokemonListOrDefaultAsync(limit, offset),
+            Times.Once);
+
+        _pokemonApiMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task GetPokemonListReturnsCachedValueWhenAvailable()
+    {
+        // Arrange
+        var limit = 20;
+        var offset = 40;
+        var expectedPokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
+
+        _pokemonListApiResponseMock
+            .Setup(response => response.Ok())
+            .Returns(expectedPokemonList);
+
+        object? cachedResponse = _pokemonListApiResponseMock.Object;
+
+        _cacheMock
+            .Setup(cache => cache.TryGetValue($"pokemon:list:{limit}:{offset}", out cachedResponse))
+            .Returns(true);
+
+        _pokemonApiClientService = new PokemonApiClientService(
+            _pokemonApiMock.Object,
+            _cacheMock.Object,
+            _loggerMock.Object);
+
+        // Act
+        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.AreSame(expectedPokemonList, pokemonList);
+
+        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit: 20 and offset: 40");
+
+        VerifyLog(LogLevel.Information, "Retrieved Pokémon list with limit: 20 and offset: 40");
+
+        _loggerMock.VerifyNoOtherCalls();
+
+        _cacheMock
+            .Verify(cache => cache.TryGetValue($"pokemon:list:{limit}:{offset}", out It.Ref<object?>.IsAny),
+            Times.Once);
+
+        _cacheMock.VerifyNoOtherCalls();
+
+        _pokemonApiMock.Verify(api => api.PokemonListOrDefaultAsync(limit, offset),
             Times.Never);
     }
 

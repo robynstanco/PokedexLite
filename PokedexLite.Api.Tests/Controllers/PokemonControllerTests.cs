@@ -70,7 +70,63 @@ public class PokemonControllerTests
         Assert.IsInstanceOfType<NotFoundResult>(result);
 
         _pokemonApiClientServiceMock
-            .Verify(service => service.GetPokemon(searchId), 
+            .Verify(service => service.GetPokemon(searchId),
+            Times.Once);
+
+        _pokemonApiClientServiceMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task GetPokemonListReturnsOkWhenPokemonsAreFound()
+    {
+        // Arrange
+        var limit = 20;
+        var offset = 40;
+        var pokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
+
+        _pokemonApiClientServiceMock
+            .Setup(service => service.GetPokemon(limit, offset))
+            .ReturnsAsync(pokemonList);
+
+        _pokemonController = new PokemonController(_pokemonApiClientServiceMock.Object);
+
+        // Act
+        var result = await _pokemonController.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+
+        var okResult = (OkObjectResult)result;
+        Assert.AreSame(pokemonList, okResult.Value);
+
+        _pokemonApiClientServiceMock
+            .Verify(service => service.GetPokemon(limit, offset),
+            Times.Once);
+
+        _pokemonApiClientServiceMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task GetPokemonListReturnsNotFoundWhenPokemonsAreMissing()
+    {
+        // Arrange
+        var limit = 20;
+        var offset = 40;
+
+        _pokemonApiClientServiceMock
+            .Setup(service => service.GetPokemon(limit, offset))
+            .ReturnsAsync((PaginatedPokemonSummaryList?)null);
+
+        _pokemonController = new PokemonController(_pokemonApiClientServiceMock.Object);
+
+        // Act
+        var result = await _pokemonController.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(result);
+
+        _pokemonApiClientServiceMock
+            .Verify(service => service.GetPokemon(limit, offset),
             Times.Once);
 
         _pokemonApiClientServiceMock.VerifyNoOtherCalls();

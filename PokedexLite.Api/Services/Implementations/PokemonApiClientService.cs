@@ -23,6 +23,40 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
         ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc/>
+    public async Task<PaginatedPokemonSummaryList?> GetPokemon(int limit, int offset)
+    {
+        _logger.LogInformation("Getting Pokémon list with limit: {limit} and offset: {offset}", 
+            limit, offset);
+
+        var cacheKey = $"pokemon:list:{limit}:{offset}";
+
+        var pokemonListApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
+        {
+            entry.SetSlidingExpiration(TimeSpan.FromSeconds(30))
+             .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
+             .SetPriority(CacheItemPriority.High)
+             .SetSize(2048);
+
+            return await _pokemonApi.PokemonListOrDefaultAsync(limit, offset);
+        });
+
+        var paginatedPokemonSummaryList = pokemonListApiResponse?.Ok();
+
+        if (paginatedPokemonSummaryList is null)
+        {
+            _logger.LogWarning("Pokémon list not found with limit: {limit} and offset: {offset}",
+                limit, offset);
+
+            return null;
+        }
+
+        _logger.LogInformation("Retrieved Pokémon list with limit: {limit} and offset: {offset}", 
+            limit, offset);
+
+        return paginatedPokemonSummaryList;
+    }
+
+    /// <inheritdoc/>
     public async Task<PokemonDetail?> GetPokemon(string id)
     {
         _logger.LogInformation("Getting Pokémon detail for id: {id}", id);

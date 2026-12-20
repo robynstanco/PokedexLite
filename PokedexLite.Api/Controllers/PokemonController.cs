@@ -15,6 +15,25 @@ public class PokemonController(IPokemonApiClientService pokemonApiClientService)
         ?? throw new ArgumentNullException(nameof(pokemonApiClientService));
 
     /// <summary>
+    /// Get a paginated list of Pokémon summaries.
+    /// </summary>
+    /// <param name="limit">Number of results to return per page.</param>
+    /// <param name="offset">The initial index from which to return the results.</param>
+    /// <returns>The paginated list of Pokémon summaries.</returns>
+    [HttpGet("{limit:int}/{offset:int}")]
+    public async Task<IActionResult> GetPokemon(int limit = 50, int offset = 0)
+    {
+        var paginatedPokemonSummaryList = await _pokemonApiClientService.GetPokemon(limit, offset);
+
+        if (paginatedPokemonSummaryList is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(paginatedPokemonSummaryList);
+    }
+
+    /// <summary>
     /// Get a Pokémon by id or friendly name.
     /// </summary>
     /// <param name="id">The id or friendly name.</param>
