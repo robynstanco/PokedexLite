@@ -32,11 +32,8 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
 
         var pokemonListApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
-            entry.SetSlidingExpiration(TimeSpan.FromSeconds(30))
-             .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
-             .SetPriority(CacheItemPriority.High)
-             .SetSize(2048);
-
+            entry = SetCacheOptions(entry);
+            
             return await _pokemonApi.PokemonListOrDefaultAsync(limit, offset);
         });
 
@@ -65,10 +62,7 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
 
         var pokemonApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
-            entry.SetSlidingExpiration(TimeSpan.FromSeconds(30))
-             .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
-             .SetPriority(CacheItemPriority.High)
-             .SetSize(2048);
+            entry = SetCacheOptions(entry);
 
             return await _pokemonApi.PokemonRetrieveOrDefaultAsync(id);
         });
@@ -85,5 +79,15 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
         _logger.LogInformation("Retrieved Pokémon detail for id: {id}", id);
 
         return pokemonDetail;
+    }
+
+    private static ICacheEntry SetCacheOptions(ICacheEntry entry)
+    {
+        entry.SetSlidingExpiration(TimeSpan.FromSeconds(30))
+             .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
+             .SetPriority(CacheItemPriority.High)
+             .SetSize(2048);
+
+        return entry;
     }
 }
