@@ -58,6 +58,8 @@ public class Program
 
         var app = builder.Build();
 
+        app.MapFallbackToFile("index.html");
+
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
