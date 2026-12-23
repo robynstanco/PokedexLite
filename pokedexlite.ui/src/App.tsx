@@ -1,9 +1,16 @@
+import { Link, Route, Routes } from 'react-router-dom'
+import Pokemon from './pages/Pokemon'
 import './App.css'
 
 function App() {
   return (
     <>
-      <div>Probably using shadcn/ui</div>
+      <nav>
+        <Link to="/pokemon">Pokémon</Link>
+      </nav>
+      <Routes>
+        <Route path="/pokemon" element={<Pokemon />} />
+      </Routes>
     </>
   )
 }
