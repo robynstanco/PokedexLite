@@ -428,3 +428,4 @@ FodyWeavers.xsd
 # React UI files
 /pokedexlite.ui/package-lock.json
 /pokedexlite.ui/.vscode
+dist/
