@@ -20,7 +20,7 @@ public class PokemonController(IPokemonApiClientService pokemonApiClientService)
     /// <param name="limit">Number of results to return per page.</param>
     /// <param name="offset">The initial index from which to return the results.</param>
     /// <returns>The paginated list of Pokémon summaries.</returns>
-    [HttpGet("{limit:int}/{offset:int}")]
+    [HttpGet]
     public async Task<IActionResult> GetPokemon(int limit = 50, int offset = 0)
     {
         var paginatedPokemonSummaryList = await _pokemonApiClientService.GetPokemon(limit, offset);

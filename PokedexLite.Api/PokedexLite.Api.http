@@ -2,3 +2,8 @@
 
 GET {{PokedexLite.Api_HostAddress}}/api/pokemon/pikachu
 Accept: application/json
+
+###
+
+GET {{PokedexLite.Api_HostAddress}}/api/pokemon?limit=100&offset=0
+Accept: application/json
