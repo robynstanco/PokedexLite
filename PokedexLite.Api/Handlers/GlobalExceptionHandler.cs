@@ -31,6 +31,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             _ => StatusCodes.Status500InternalServerError
         };
 
+        //No concerns on logging sensitive information here, since this is just a Pokemon Api Project with no sensitive data.
         var customProblemDetails = new ProblemDetails
         {
             Status = httpContext.Response.StatusCode,

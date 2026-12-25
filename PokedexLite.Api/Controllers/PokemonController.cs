@@ -11,6 +11,8 @@ namespace PokedexLite.Api.Controllers;
 [ApiController]
 public class PokemonController(IPokemonApiClientService pokemonApiClientService) : ControllerBase
 {
+    private const int MaximumPageSize = 100;
+
     private readonly IPokemonApiClientService _pokemonApiClientService = pokemonApiClientService 
         ?? throw new ArgumentNullException(nameof(pokemonApiClientService));
 
@@ -21,8 +23,13 @@ public class PokemonController(IPokemonApiClientService pokemonApiClientService)
     /// <param name="offset">The initial index from which to return the results.</param>
     /// <returns>The paginated list of Pokémon summaries.</returns>
     [HttpGet]
-    public async Task<IActionResult> GetPokemon(int limit = 50, int offset = 0)
+    public async Task<IActionResult> GetPokemon([FromQuery] int limit = 50, [FromQuery] int offset = 0)
     {
+        if (limit < 1 || limit > MaximumPageSize || offset < 0)
+        {
+            return BadRequest("Limit must be between 1 and 100 and offset must be greater than or equal to 0.");
+        }
+
         var paginatedPokemonSummaryList = await _pokemonApiClientService.GetPokemon(limit, offset);
 
         if (paginatedPokemonSummaryList is null)

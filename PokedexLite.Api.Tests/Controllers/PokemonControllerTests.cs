@@ -77,6 +77,28 @@ public class PokemonControllerTests
     }
 
     [TestMethod]
+    public async Task GetPokemonListReturnsBadRequestWhenLimitIsInvalid()
+    {
+        // Arrange
+        var limit = -333;
+        var offset = 0;
+
+        _pokemonController = new PokemonController(_pokemonApiClientServiceMock.Object);
+
+        // Act
+        var result = await _pokemonController.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.IsInstanceOfType<BadRequestObjectResult>(result);
+
+        var badRequestResult = (BadRequestObjectResult)result;
+
+        Assert.AreEqual("Limit must be between 1 and 100 and offset must be greater than or equal to 0.", badRequestResult.Value);
+
+        _pokemonApiClientServiceMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public async Task GetPokemonListReturnsOkWhenPokemonsAreFound()
     {
         // Arrange
