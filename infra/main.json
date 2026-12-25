@@ -44,11 +44,11 @@
       "name": "[parameters('apiAppName')]",
       "location": "[parameters('location')]",
       "kind": "app,linux",
-      "httpsOnly": true,
       "dependsOn": [
         "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]"
       ],
       "properties": {
+        "httpsOnly": true,
         "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
         "siteConfig": {
           "linuxFxVersion": "DOTNETCORE|10.0",
