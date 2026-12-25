@@ -8,14 +8,17 @@ on:
     inputs:
       resource_group:
         description: Azure resource group created by Provision Azure infrastructure
+        default: pokedexlite_resource_group
         required: false
         type: string
       static_web_app_name:
         description: Azure Static Web App name created by Provision Azure infrastructure
+        default: pokedexlite
         required: false
         type: string
       api_app_name:
         description: Azure App Service name created by Provision Azure infrastructure
+        default: pokedexlite
         required: false
         type: string
 
