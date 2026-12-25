@@ -27,8 +27,6 @@ function CurrentPath() {
 
 describe('Navigation', () => {
   it('renders translated page links using their configured paths', () => {
-    // Arrange
-
     // Act
     render(
       <MemoryRouter>
