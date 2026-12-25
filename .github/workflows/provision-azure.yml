@@ -1,0 +1,71 @@
+name: Provision Azure infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: Azure resource group name
+        required: true
+        type: string
+      location:
+        description: Azure region for the resource group and services
+        required: true
+        type: string
+      static_web_app_name:
+        description: Globally unique name for the React Static Web App
+        required: true
+        type: string
+      api_app_name:
+        description: Globally unique name for the API App Service
+        required: true
+        type: string
+      app_service_plan_name:
+        description: Name for the Linux App Service plan
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create or update resource group
+        uses: azure/arm-deploy@v2
+        with:
+          scope: subscription
+          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          region: ${{ inputs.location }}
+          template: infra/resource-group.json
+          parameters: resourceGroupName=${{ inputs.resource_group }} location=${{ inputs.location }}
+          deploymentMode: Incremental
+
+      - name: Provision React and API hosting
+        id: deploy
+        uses: azure/arm-deploy@v2
+        with:
+          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          resourceGroupName: ${{ inputs.resource_group }}
+          template: infra/main.json
+          parameters: staticWebAppName=${{ inputs.static_web_app_name }} apiAppName=${{ inputs.api_app_name }} appServicePlanName=${{ inputs.app_service_plan_name }} location=${{ inputs.location }}
+          deploymentMode: Incremental
+
+      - name: Show deployed endpoints
+        env:
+          REACT_URL: ${{ steps.deploy.outputs.reactUrl }}
+          API_URL: ${{ steps.deploy.outputs.apiUrl }}
+        run: |
+          printf 'React: %s\n' "$REACT_URL"
+          printf 'API: %s\n' "$API_URL"
