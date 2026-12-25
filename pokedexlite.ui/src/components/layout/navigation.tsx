@@ -5,7 +5,7 @@ import {
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-} from '@/components/navigation-menu'
+} from '@/components/ui/navigation-menu'
 
 function Navigation() {
   const { t } = useTranslation()
