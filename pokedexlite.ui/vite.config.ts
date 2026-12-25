@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import plugin from '@vitejs/plugin-react';
 
 // https://vitejs.dev/config/
@@ -13,5 +13,13 @@ export default defineConfig({
     },
     server: {
         port: 60703,
+    },
+    test: {
+        globals: true,
+        environment: 'jsdom',
+        setupFiles: './src/vitest-setup.ts',
+        coverage: {
+            exclude: ['src/components/ui/**'], // exclude shadcn/ui components from coverage report
+        },
     }
-})
+});

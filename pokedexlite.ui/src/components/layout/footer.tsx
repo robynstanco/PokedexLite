@@ -1,9 +1,12 @@
-import { useTranslation } from 'react-i18next'
-import i18n from '../../i18n'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
+/**
+ * The footer component that displays the language selection dropdown and allows users to change the application's language.
+ */
 function Footer() {
-  const { t } = useTranslation()
+  const { t } = useTranslation();
 
   return (
     <footer>
@@ -23,4 +26,4 @@ function Footer() {
   )
 }
 
-export default Footer
+export default Footer;

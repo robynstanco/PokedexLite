@@ -30,5 +30,9 @@
   "items": { "title": "アイテムページ" },
   "location": { "title": "場所ページ" },
   "machine": { "title": "マシンページ" },
-  "moves": { "title": "わざページ" }
+  "moves": { "title": "わざページ" },
+  "notFound": {
+    "description": "お探しのページが見つかりません。",
+    "return": "ポケモンに戻る"
+  }
 }

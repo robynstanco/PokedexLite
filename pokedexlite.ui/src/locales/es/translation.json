@@ -48,5 +48,9 @@
   },
   "moves": {
     "title": "Página de Movimientos"
+  },
+  "notFound": {
+    "description": "No se encontró la página solicitada.",
+    "return": "Volver a Pokémon"
   }
 }
