@@ -24,6 +24,6 @@ Manual runs can instead provide those three names as workflow inputs. The Azure 
 
 ## Provision
 
-Run **Actions → Provision Azure infrastructure → Run workflow** and provide a resource group, location, globally unique Static Web App name, globally unique API App Service name, and App Service plan name. The React app uses the Free Static Web Apps tier. The API uses a Basic B1 Linux App Service plan, which is billable.
+Run **Actions → Provision Azure infrastructure → Run workflow** and provide a resource group, location, globally unique Static Web App name, globally unique API App Service name, and App Service plan name. The React app uses the Free Static Web Apps tier. The API uses a Free F1 Linux App Service plan, avoiding the B1 quota requirement; free-tier availability and limits vary by region and subscription.
 
 The workflow prints the deployed resource URLs from the ARM deployment outputs. Add the resource names above as repository variables to publish automatically on subsequent pushes.
