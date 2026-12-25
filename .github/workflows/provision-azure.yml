@@ -74,7 +74,7 @@ jobs:
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           resourceGroupName: ${{ inputs.resource_group }}
           template: infra/main.json
-          parameters: staticWebAppName=${{ inputs.static_web_app_name }} apiAppName=${{ inputs.api_app_name }} appServicePlanName=${{ inputs.app_service_plan_name }} location=${{ inputs.location }}
+          parameters: staticWebAppName=${{ inputs.static_web_app_name }} apiAppName=${{ inputs.api_app_name }} appServicePlanName=${{ inputs.app_service_plan_name }} location=${{ steps.resource_group.outputs.location }}
           deploymentMode: Incremental
 
       - name: Show deployed endpoints
