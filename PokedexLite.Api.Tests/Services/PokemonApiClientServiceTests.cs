@@ -48,6 +48,8 @@ public class PokemonApiClientServiceTests
         // Arrange
         SetupCacheMiss();
         var searchId = "someSearchId";
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var cancellationToken = cancellationTokenSource.Token;
         var expectedPokemonDetail = new PokemonDetail(
             1, searchId,
             [], [], [], [], [],
@@ -60,7 +62,7 @@ public class PokemonApiClientServiceTests
             .Returns(expectedPokemonDetail);
 
         _pokemonApiMock
-            .Setup(api => api.PokemonRetrieveOrDefaultAsync(searchId))
+            .Setup(api => api.PokemonRetrieveOrDefaultAsync(searchId, cancellationToken))
             .ReturnsAsync(_pokemonRetrieveApiResponseMock.Object);
 
         _pokemonApiClientService = new PokemonApiClientService(
@@ -69,7 +71,7 @@ public class PokemonApiClientServiceTests
             _loggerMock.Object);
 
         // Act
-        var pokemonDetail = await _pokemonApiClientService.GetPokemon(searchId);
+        var pokemonDetail = await _pokemonApiClientService.GetPokemon(searchId, cancellationToken);
 
         // Assert
         Assert.AreEqual(expectedPokemonDetail, pokemonDetail);
@@ -81,7 +83,7 @@ public class PokemonApiClientServiceTests
         _loggerMock.VerifyNoOtherCalls();
 
         _pokemonApiMock
-            .Verify(api => api.PokemonRetrieveOrDefaultAsync(searchId), 
+            .Verify(api => api.PokemonRetrieveOrDefaultAsync(searchId, cancellationToken),
             Times.Once);
 
         _pokemonApiMock.VerifyNoOtherCalls();
@@ -182,6 +184,8 @@ public class PokemonApiClientServiceTests
         SetupCacheMiss();
         var limit = 20;
         var offset = 40;
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var cancellationToken = cancellationTokenSource.Token;
         var expectedPokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
 
         _pokemonListApiResponseMock
@@ -189,7 +193,7 @@ public class PokemonApiClientServiceTests
             .Returns(expectedPokemonList);
 
         _pokemonApiMock
-            .Setup(api => api.PokemonListOrDefaultAsync(limit, offset))
+            .Setup(api => api.PokemonListOrDefaultAsync(limit, offset, default, cancellationToken))
             .ReturnsAsync(_pokemonListApiResponseMock.Object);
 
         _pokemonApiClientService = new PokemonApiClientService(
@@ -198,7 +202,7 @@ public class PokemonApiClientServiceTests
             _loggerMock.Object);
 
         // Act
-        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset);
+        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset, cancellationToken);
 
         // Assert
         Assert.AreSame(expectedPokemonList, pokemonList);
@@ -210,7 +214,7 @@ public class PokemonApiClientServiceTests
         _loggerMock.VerifyNoOtherCalls();
 
         _pokemonApiMock
-            .Verify(api => api.PokemonListOrDefaultAsync(limit, offset),
+            .Verify(api => api.PokemonListOrDefaultAsync(limit, offset, default, cancellationToken),
             Times.Once);
 
         _pokemonApiMock.VerifyNoOtherCalls();

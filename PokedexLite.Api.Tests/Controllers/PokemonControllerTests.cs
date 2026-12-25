@@ -25,6 +25,8 @@ public class PokemonControllerTests
     {
         // Arrange
         var searchId = "pikachu";
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var cancellationToken = cancellationTokenSource.Token;
         var pokemonDetail = new PokemonDetail(
             25, searchId,
             [], [], [], [], [],
@@ -33,13 +35,13 @@ public class PokemonControllerTests
             default, default, default, default, default);
 
         _pokemonApiClientServiceMock
-            .Setup(service => service.GetPokemon(searchId))
+            .Setup(service => service.GetPokemon(searchId, cancellationToken))
             .ReturnsAsync(pokemonDetail);
 
         _pokemonController = new PokemonController(_pokemonApiClientServiceMock.Object);
 
         // Act
-        var result = await _pokemonController.GetPokemon(searchId);
+        var result = await _pokemonController.GetPokemon(searchId, cancellationToken);
 
         // Assert
         Assert.IsInstanceOfType<OkObjectResult>(result);
@@ -48,7 +50,7 @@ public class PokemonControllerTests
         Assert.AreSame(pokemonDetail, okResult.Value);
 
         _pokemonApiClientServiceMock
-            .Verify(service => service.GetPokemon(searchId), 
+            .Verify(service => service.GetPokemon(searchId, cancellationToken),
             Times.Once);
 
         _pokemonApiClientServiceMock.VerifyNoOtherCalls();
@@ -104,16 +106,18 @@ public class PokemonControllerTests
         // Arrange
         var limit = 20;
         var offset = 40;
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var cancellationToken = cancellationTokenSource.Token;
         var pokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
 
         _pokemonApiClientServiceMock
-            .Setup(service => service.GetPokemon(limit, offset))
+            .Setup(service => service.GetPokemon(limit, offset, cancellationToken))
             .ReturnsAsync(pokemonList);
 
         _pokemonController = new PokemonController(_pokemonApiClientServiceMock.Object);
 
         // Act
-        var result = await _pokemonController.GetPokemon(limit, offset);
+        var result = await _pokemonController.GetPokemon(limit, offset, cancellationToken);
 
         // Assert
         Assert.IsInstanceOfType<OkObjectResult>(result);
@@ -122,7 +126,7 @@ public class PokemonControllerTests
         Assert.AreSame(pokemonList, okResult.Value);
 
         _pokemonApiClientServiceMock
-            .Verify(service => service.GetPokemon(limit, offset),
+            .Verify(service => service.GetPokemon(limit, offset, cancellationToken),
             Times.Once);
 
         _pokemonApiClientServiceMock.VerifyNoOtherCalls();

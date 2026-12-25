@@ -23,8 +23,10 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
         ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc/>
-    public async Task<PaginatedPokemonSummaryList?> GetPokemon(int limit, int offset)
+    public async Task<PaginatedPokemonSummaryList?> GetPokemon(int limit, int offset, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         _logger.LogInformation("Getting Pokémon list with limit: {limit} and offset: {offset}", 
             limit, offset);
 
@@ -33,8 +35,8 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
         var pokemonListApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
             entry = SetCacheOptions(entry);
-            
-            return await _pokemonApi.PokemonListOrDefaultAsync(limit, offset);
+
+            return await _pokemonApi.PokemonListOrDefaultAsync(limit, offset, cancellationToken: cancellationToken);
         });
 
         var paginatedPokemonSummaryList = pokemonListApiResponse?.Ok();
@@ -54,8 +56,10 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
     }
 
     /// <inheritdoc/>
-    public async Task<PokemonDetail?> GetPokemon(string id)
+    public async Task<PokemonDetail?> GetPokemon(string id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         _logger.LogInformation("Getting Pokémon detail for id: {id}", id);
 
         var cacheKey = $"pokemon:{id}";
@@ -64,7 +68,7 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
         {
             entry = SetCacheOptions(entry);
 
-            return await _pokemonApi.PokemonRetrieveOrDefaultAsync(id);
+            return await _pokemonApi.PokemonRetrieveOrDefaultAsync(id, cancellationToken);
         });
 
         var pokemonDetail = pokemonApiResponse?.Ok();
