@@ -9,7 +9,6 @@ on:
         type: string
       location:
         description: Azure region for the resource group and services
-        default: eastasia
         required: true
         type: string
       static_web_app_name:
