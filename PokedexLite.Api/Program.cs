@@ -60,8 +60,6 @@ public class Program
 
         app.UseExceptionHandler();
 
-        app.MapFallbackToFile("index.html");
-
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
