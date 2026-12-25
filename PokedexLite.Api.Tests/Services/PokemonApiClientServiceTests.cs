@@ -12,6 +12,7 @@ public class PokemonApiClientServiceTests
 {
     private readonly Mock<IPokemonApi> _pokemonApiMock = new();
     private readonly Mock<IMemoryCache> _cacheMock = new();
+    private readonly Mock<ICacheEntry> _cacheEntryMock = new();
     private readonly Mock<ILogger<PokemonApiClientService>> _loggerMock = new();
     private readonly Mock<IPokemonRetrieveApiResponse> _pokemonRetrieveApiResponseMock = new();
     private readonly Mock<IPokemonListApiResponse> _pokemonListApiResponseMock = new();
@@ -75,6 +76,7 @@ public class PokemonApiClientServiceTests
 
         // Assert
         Assert.AreEqual(expectedPokemonDetail, pokemonDetail);
+        _cacheEntryMock.VerifySet(entry => entry.Size = 10, Times.Once);
 
         VerifyLog(LogLevel.Information, "Getting Pokémon detail for id: someSearchId");
 
@@ -206,6 +208,7 @@ public class PokemonApiClientServiceTests
 
         // Assert
         Assert.AreSame(expectedPokemonList, pokemonList);
+        _cacheEntryMock.VerifySet(entry => entry.Size = limit, Times.Once);
 
         VerifyLog(LogLevel.Information, "Getting Pokémon list with limit: 20 and offset: 40");
 
@@ -307,15 +310,13 @@ public class PokemonApiClientServiceTests
 
     private void SetupCacheMiss()
     {
-        var cacheEntryMock = new Mock<ICacheEntry>();
-
         _cacheMock
             .Setup(cache => cache.TryGetValue(It.IsAny<object>(), out It.Ref<object?>.IsAny))
             .Returns(false);
 
         _cacheMock
             .Setup(cache => cache.CreateEntry(It.IsAny<object>()))
-            .Returns(cacheEntryMock.Object);
+            .Returns(_cacheEntryMock.Object);
     }
 
     private void VerifyLog(LogLevel logLevel, string log)

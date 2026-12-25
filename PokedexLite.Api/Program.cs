@@ -50,6 +50,7 @@ public class Program
         // Configure caching, logging, OpenApi, and additional services.
         builder.Services.AddMemoryCache(options =>
         {
+            // Cache size is measured in logical units, not bytes.
             options.SizeLimit = 10_000;
         });
         builder.Services.AddLogging();

@@ -13,6 +13,8 @@ namespace PokedexLite.Api.Services.Implementations;
 public class PokemonApiClientService(IPokemonApi pokemonApi, 
     IMemoryCache cache, ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
 {
+    private const int PokemonDetailCacheSize = 10;
+
     private readonly IPokemonApi _pokemonApi = pokemonApi
         ?? throw new ArgumentNullException(nameof(pokemonApi));
 
@@ -34,7 +36,7 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
 
         var pokemonListApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
-            entry = SetCacheOptions(entry);
+            entry = SetCacheOptions(entry, Math.Max(1, limit));
 
             return await _pokemonApi.PokemonListOrDefaultAsync(limit, offset, cancellationToken: cancellationToken);
         });
@@ -66,7 +68,7 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
 
         var pokemonApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
-            entry = SetCacheOptions(entry);
+            entry = SetCacheOptions(entry, PokemonDetailCacheSize);
 
             return await _pokemonApi.PokemonRetrieveOrDefaultAsync(id, cancellationToken);
         });
@@ -85,12 +87,12 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
         return pokemonDetail;
     }
 
-    private static ICacheEntry SetCacheOptions(ICacheEntry entry)
+    private static ICacheEntry SetCacheOptions(ICacheEntry entry, int size)
     {
         entry.SetSlidingExpiration(TimeSpan.FromSeconds(30))
              .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
              .SetPriority(CacheItemPriority.High)
-             .SetSize(2048);
+             .SetSize(size);
 
         return entry;
     }
