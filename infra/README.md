@@ -1,0 +1,29 @@
+# Azure infrastructure
+
+The `Provision Azure infrastructure` workflow deploys the React UI to Azure Static Web Apps and the .NET API to a Linux Azure App Service. It uses `azure/arm-deploy@v2` with the ARM templates in this directory.
+
+## Configure Azure authentication
+
+Configure an Azure app registration or user-assigned managed identity for GitHub Actions with a federated credential for this repository and the branch used to run the workflow (the default branch is `master`). Grant it Contributor access to the subscription, because the first deployment creates a resource group and the second deploys into it. Add these repository secrets:
+
+- `AZURE_CLIENT_ID`
+- `AZURE_TENANT_ID`
+- `AZURE_SUBSCRIPTION_ID`
+
+The workflow uses OpenID Connect; it does not need a client secret.
+
+## Build, test, and publish
+
+The `Build, test, and publish` workflow runs on pushes to `master` or can be started manually. It tests and builds the React UI and .NET API, then deploys them to the provisioned services. For automatic publishing, add these repository variables using the exact names supplied when provisioning:
+
+- `AZURE_RESOURCE_GROUP`
+- `AZURE_STATIC_WEB_APP_NAME`
+- `AZURE_API_APP_NAME`
+
+Manual runs can instead provide those three names as workflow inputs. The Azure identity used by both workflows needs subscription Contributor access to create the resource group and deploy infrastructure, and permissions to deploy to both apps.
+
+## Provision
+
+Run **Actions → Provision Azure infrastructure → Run workflow** and provide a resource group, location, globally unique Static Web App name, globally unique API App Service name, and App Service plan name. The React app uses the Free Static Web Apps tier. The API uses a Basic B1 Linux App Service plan, which is billable.
+
+The workflow prints the deployed resource URLs from the ARM deployment outputs. Add the resource names above as repository variables to publish automatically on subsequent pushes.
