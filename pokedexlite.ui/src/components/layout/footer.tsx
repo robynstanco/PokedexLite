@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
+import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
 /**
@@ -10,7 +11,7 @@ function Footer() {
 
   return (
     <footer>
-      <label htmlFor="language-select">{t('language.label')}: </label>
+      <Label htmlFor="language-select">{t('language.label')}: </Label>
       <NativeSelect
         id="language-select"
         value={i18n.resolvedLanguage ?? 'en'}

@@ -22,6 +22,8 @@ describe('Footer', () => {
 
     // Assert
     expect(screen.getByRole('contentinfo')).toContainElement(languageSelect);
+    expect(languageSelect).toHaveAccessibleName('language.label:');
+    expect(screen.getByText('language.label:')).toHaveAttribute('data-slot', 'label');
     expect(languageSelect).toHaveValue('es');
     expect(screen.getAllByRole('option')).toHaveLength(5);
     expect(screen.getByRole('option', { name: 'language.english' })).toHaveValue('en');
