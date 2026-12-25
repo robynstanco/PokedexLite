@@ -1,0 +1,34 @@
+{
+  "navigation": {
+    "pokemon": "ポケモン",
+    "berries": "きのみ",
+    "contests": "コンテスト",
+    "encounters": "エンカウント",
+    "evolution": "進化",
+    "games": "ゲーム",
+    "items": "アイテム",
+    "location": "場所",
+    "machine": "マシン",
+    "moves": "わざ"
+  },
+  "language": {
+    "label": "言語",
+    "english": "英語",
+    "spanish": "スペイン語",
+    "french": "フランス語",
+    "german": "ドイツ語",
+    "japanese": "日本語"
+  },
+  "pokemon": {
+    "title": "ポケモンページ"
+  },
+  "berries": { "title": "きのみページ" },
+  "contests": { "title": "コンテストページ" },
+  "encounters": { "title": "エンカウントページ" },
+  "evolution": { "title": "進化ページ" },
+  "games": { "title": "ゲームページ" },
+  "items": { "title": "アイテムページ" },
+  "location": { "title": "場所ページ" },
+  "machine": { "title": "マシンページ" },
+  "moves": { "title": "わざページ" }
+}

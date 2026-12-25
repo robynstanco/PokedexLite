@@ -1,13 +1,52 @@
 {
   "navigation": {
-    "pokemon": "Pokémon"
+    "pokemon": "Pokémon",
+    "berries": "Berries",
+    "contests": "Contests",
+    "encounters": "Encounters",
+    "evolution": "Evolution",
+    "games": "Games",
+    "items": "Items",
+    "location": "Location",
+    "machine": "Machine",
+    "moves": "Moves"
   },
   "language": {
     "label": "Language",
     "english": "English",
-    "spanish": "Spanish"
+    "spanish": "Spanish",
+    "french": "French",
+    "german": "German",
+    "japanese": "Japanese"
   },
   "pokemon": {
     "title": "Pokémon page"
+  },
+  "berries": {
+    "title": "Berries page"
+  },
+  "contests": {
+    "title": "Contests page"
+  },
+  "encounters": {
+    "title": "Encounters page"
+  },
+  "evolution": {
+    "title": "Evolution page"
+  },
+  "games": {
+    "title": "Games page"
+  },
+  "items": {
+    "title": "Items page"
+  },
+  "location": {
+    "title": "Location page"
+  },
+  "machine": {
+    "title": "Machine page"
+  },
+  "moves": {
+    "title": "Moves page"
   }
 }

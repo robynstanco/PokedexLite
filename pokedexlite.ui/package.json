@@ -7,6 +7,9 @@
     "dev": "vite",
     "dev:en": "vite --mode en",
     "dev:es": "vite --mode es",
+    "dev:fr": "vite --mode fr",
+    "dev:de": "vite --mode de",
+    "dev:ja": "vite --mode ja",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

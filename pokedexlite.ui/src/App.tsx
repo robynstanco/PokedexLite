@@ -4,9 +4,18 @@ import {
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-} from '@/components/ui/navigation-menu'
+} from '@/components/navigation-menu'
 import Pokemon from './pages/Pokemon'
-import i18n from './i18n'
+import Berries from './pages/Berries'
+import Contests from './pages/Contests'
+import Encounters from './pages/Encounters'
+import Evolution from './pages/Evolution'
+import Games from './pages/Games'
+import Items from './pages/Items'
+import Location from './pages/Location'
+import Machine from './pages/Machine'
+import Moves from './pages/Moves'
+import Footer from './components/Footer'
 import { useTranslation } from 'react-i18next'
 import './App.css'
 
@@ -19,25 +28,69 @@ function App() {
         <NavigationMenuList>
           <NavigationMenuItem>
             <NavigationMenuLink render={<Link to="/pokemon" />}>
-                {t('navigation.pokemon')}
-             </NavigationMenuLink>
+              {t('navigation.pokemon')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/berries" />}>
+              {t('navigation.berries')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/contests" />}>
+              {t('navigation.contests')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/encounters" />}>
+              {t('navigation.encounters')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/evolution" />}>
+              {t('navigation.evolution')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/games" />}>
+              {t('navigation.games')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/items" />}>
+              {t('navigation.items')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/location" />}>
+              {t('navigation.location')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/machine" />}>
+              {t('navigation.machine')}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink render={<Link to="/moves" />}>
+              {t('navigation.moves')}
+            </NavigationMenuLink>
           </NavigationMenuItem>
         </NavigationMenuList>
       </NavigationMenu>
       <Routes>
         <Route path="/pokemon" element={<Pokemon />} />
+        <Route path="/berries" element={<Berries />} />
+        <Route path="/contests" element={<Contests />} />
+        <Route path="/encounters" element={<Encounters />} />
+        <Route path="/evolution" element={<Evolution />} />
+        <Route path="/games" element={<Games />} />
+        <Route path="/items" element={<Items />} />
+        <Route path="/location" element={<Location />} />
+        <Route path="/machine" element={<Machine />} />
+        <Route path="/moves" element={<Moves />} />
       </Routes>
-      <footer>
-        <label htmlFor="language-select">{t('language.label')}: </label>
-        <select
-          id="language-select"
-          value={i18n.resolvedLanguage ?? 'en'}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
-        >
-          <option value="en">{t('language.english')}</option>
-          <option value="es">{t('language.spanish')}</option>
-        </select>
-      </footer>
+      <Footer />
     </>
   )
 }

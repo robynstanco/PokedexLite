@@ -1,13 +1,52 @@
 {
   "navigation": {
-    "pokemon": "Pokémon"
+    "pokemon": "Pokémon",
+    "berries": "Bayas",
+    "contests": "Concursos",
+    "encounters": "Encuentros",
+    "evolution": "Evolución",
+    "games": "Juegos",
+    "items": "Objetos",
+    "location": "Ubicación",
+    "machine": "Máquinas",
+    "moves": "Movimientos"
   },
   "language": {
     "label": "Idioma",
     "spanish": "Español",
-    "english": "Inglés"
+    "english": "Inglés",
+    "french": "Francés",
+    "german": "Alemán",
+    "japanese": "Japonés"
   },
   "pokemon": {
     "title": "Página de Pokémon"
+  },
+  "berries": {
+    "title": "Página de Bayas"
+  },
+  "contests": {
+    "title": "Página de Concursos"
+  },
+  "encounters": {
+    "title": "Página de Encuentros"
+  },
+  "evolution": {
+    "title": "Página de Evolución"
+  },
+  "games": {
+    "title": "Página de Juegos"
+  },
+  "items": {
+    "title": "Página de Objetos"
+  },
+  "location": {
+    "title": "Página de Ubicación"
+  },
+  "machine": {
+    "title": "Página de Máquinas"
+  },
+  "moves": {
+    "title": "Página de Movimientos"
   }
 }
