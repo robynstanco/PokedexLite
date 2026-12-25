@@ -1,0 +1,13 @@
+{
+  "navigation": {
+    "pokemon": "Pokémon"
+  },
+  "language": {
+    "label": "Idioma",
+    "spanish": "Español",
+    "english": "Inglés"
+  },
+  "pokemon": {
+    "title": "Página de Pokémon"
+  }
+}

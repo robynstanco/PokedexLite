@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:en": "vite --mode en",
+    "dev:es": "vite --mode es",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -13,10 +15,12 @@
     "@base-ui/react": "^1.10.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "i18next": "^27.2.16",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hooks": "^1.0.1",
+    "react-i18next": "^18.0.4",
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {

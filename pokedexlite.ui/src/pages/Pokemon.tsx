@@ -1,5 +1,9 @@
+import { useTranslation } from 'react-i18next'
+
 function Pokemon() {
-  return <h1>Pokémon page</h1>
+  const { t } = useTranslation()
+
+  return <h1>{t('pokemon.title')}</h1>
 }
 
 export default Pokemon
