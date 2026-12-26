@@ -52,34 +52,49 @@ jobs:
           fi
 
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Sign in to Azure
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Create or update resource group
-        uses: azure/arm-deploy@v2
+        uses: azure/bicep-deploy@v2
         with:
+          type: deployment
+          operation: create
           scope: subscription
-          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          region: ${{ env.AZURE_LOCATION }}
-          template: infra/resource-group.json
-          parameters: resourceGroupName=${{ env.AZURE_RESOURCE_GROUP }} location=${{ env.AZURE_LOCATION }}
-          deploymentMode: Incremental
+          name: pokedexlite-rg-${{ github.run_id }}-${{ github.run_attempt }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          location: ${{ env.AZURE_LOCATION }}
+          template-file: infra/resource-group.json
+          parameters: |
+            {
+              "resourceGroupName": ${{ toJSON(env.AZURE_RESOURCE_GROUP) }},
+              "location": ${{ toJSON(env.AZURE_LOCATION) }}
+            }
 
       - name: Provision React and API hosting
         id: deploy
-        uses: azure/arm-deploy@v2
+        uses: azure/bicep-deploy@v2
         with:
-          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          resourceGroupName: ${{ env.AZURE_RESOURCE_GROUP }}
-          template: infra/main.json
-          parameters: staticWebAppName=${{ env.AZURE_STATIC_WEB_APP_NAME }} apiAppName=${{ env.AZURE_API_APP_NAME }} appServicePlanName=${{ env.AZURE_APP_SERVICE_PLAN_NAME }} location=${{ env.AZURE_LOCATION }}
-          deploymentMode: Incremental
+          type: deployment
+          operation: create
+          scope: resourceGroup
+          name: pokedexlite-hosting-${{ github.run_id }}-${{ github.run_attempt }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          resource-group-name: ${{ env.AZURE_RESOURCE_GROUP }}
+          template-file: infra/main.json
+          parameters: |
+            {
+              "staticWebAppName": ${{ toJSON(env.AZURE_STATIC_WEB_APP_NAME) }},
+              "apiAppName": ${{ toJSON(env.AZURE_API_APP_NAME) }},
+              "appServicePlanName": ${{ toJSON(env.AZURE_APP_SERVICE_PLAN_NAME) }},
+              "location": ${{ toJSON(env.AZURE_LOCATION) }}
+            }
 
       - name: Show deployed endpoints
         env:

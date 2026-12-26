@@ -1,6 +1,6 @@
 # Azure infrastructure
 
-The `Provision Azure infrastructure` workflow deploys the React UI to Azure Static Web Apps and the .NET API to a Linux Azure App Service. It uses `azure/arm-deploy@v2` with the ARM templates in this directory.
+The `Provision Azure infrastructure` workflow deploys the React UI to Azure Static Web Apps and the .NET API to a Linux Azure App Service. It uses `azure/bicep-deploy@v2` with the ARM templates in this directory.
 
 ## Configure Azure authentication
 

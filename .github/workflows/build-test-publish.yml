@@ -31,10 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
 
@@ -55,7 +55,7 @@ jobs:
         run: npm run build
 
       - name: Upload UI build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ui-build
           path: pokedexlite.ui/dist
@@ -63,7 +63,7 @@ jobs:
           retention-days: 1
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -79,7 +79,7 @@ jobs:
           zip -q -r "$RUNNER_TEMP/api.zip" .
 
       - name: Upload API package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: api-package
           path: ${{ runner.temp }}/api.zip
@@ -114,19 +114,19 @@ jobs:
           fi
 
       - name: Download UI build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: ui-build
           path: ui-dist
 
       - name: Download API package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: api-package
           path: api-package
 
       - name: Sign in to Azure
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
