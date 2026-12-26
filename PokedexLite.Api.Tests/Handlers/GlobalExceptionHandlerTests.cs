@@ -34,7 +34,7 @@ public class GlobalExceptionHandlerTests
     [DataRow("ArgumentException", StatusCodes.Status400BadRequest)]
     [DataRow("KeyNotFoundException", StatusCodes.Status404NotFound)]
     [DataRow("InvalidOperationException", StatusCodes.Status500InternalServerError)]
-    public async Task TryHandleAsyncMapsExceptionAndWritesProblemDetails(string exceptionName,int expectedStatusCode)
+    public async Task TryHandleAsyncMapsExceptionAndWritesProblemDetails(string exceptionName, int expectedStatusCode)
     {
         // Arrange
         ProblemDetailsContext? capturedContext = null;
@@ -72,9 +72,13 @@ public class GlobalExceptionHandlerTests
 
         VerifyLog(LogLevel.Error, "test-trace-id");
 
+        _loggerMock.VerifyNoOtherCalls();
+
         _problemDetailsServiceMock
             .Verify(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()), 
             Times.Once);
+
+        _problemDetailsServiceMock.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -91,24 +95,30 @@ public class GlobalExceptionHandlerTests
             TraceIdentifier = "failed-write-trace-id"
         };
 
+        var exception = new InvalidOperationException("Something went wrong");
+
         // Act
-        var handled = await _handler.TryHandleAsync(httpContext,
-            new InvalidOperationException("Something went wrong"), CancellationToken.None);
+        var handled = await _handler.TryHandleAsync(httpContext, exception, CancellationToken.None);
 
         // Assert
         Assert.IsFalse(handled);
         Assert.AreEqual(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
 
-        VerifyLog(LogLevel.Error, "Failed to write ProblemDetails response for TraceId: failed-write-trace-id");
+        VerifyLog(LogLevel.Error, "An unhandled exception occurred. TraceId: failed-write-trace-id.");
+        VerifyLog(LogLevel.Error, "Failed to write ProblemDetails response for TraceId: failed-write-trace-id.");
+
+        _loggerMock.VerifyNoOtherCalls();
 
         _problemDetailsServiceMock
             .Verify(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()),
             Times.Once);
+
+        _problemDetailsServiceMock.VerifyNoOtherCalls();
     }
 
     private static Exception CreateException(string exceptionName) => exceptionName switch
     {
-        "ArgumentNullException" => new ArgumentNullException("name"),
+        "ArgumentNullException" => new ArgumentNullException("argument is null"),
         "ArgumentException" => new ArgumentException("Invalid argument"),
         "KeyNotFoundException" => new KeyNotFoundException("Not found"),
         _ => new InvalidOperationException("Unexpected failure")

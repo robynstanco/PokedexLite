@@ -1,9 +1,14 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
+using PokedexLite.Api.Extensions;
 using PokedexLite.Api.Services.Implementations;
 using PokeSharp.Api;
+using PokeSharp.Client;
 using PokeSharp.Model;
+using System.Text.Json;
 
 namespace PokedexLite.Api.Tests.Services;
 
@@ -11,319 +16,278 @@ namespace PokedexLite.Api.Tests.Services;
 public class PokemonApiClientServiceTests
 {
     private readonly Mock<IPokemonApi> _pokemonApiMock = new();
-    private readonly Mock<IMemoryCache> _cacheMock = new();
+    private readonly Mock<IPokemonRetrieveApiResponse> _detailResponseMock = new();
+    private readonly Mock<IPokemonListApiResponse> _listResponseMock = new();
     private readonly Mock<ILogger<PokemonApiClientService>> _loggerMock = new();
-    private readonly Mock<IPokemonRetrieveApiResponse> _pokemonRetrieveApiResponseMock = new();
-    private readonly Mock<IPokemonListApiResponse> _pokemonListApiResponseMock = new();
-
-    private PokemonApiClientService? _pokemonApiClientService;
 
     [TestMethod]
-    public void ConstructorThrowsWhenLoggerIsNull()
-    {
-        //Assert 
-        Assert.ThrowsExactly<ArgumentNullException>(() =>
-            new PokemonApiClientService(_pokemonApiMock.Object, _cacheMock.Object, null!));
-    }
-
-    [TestMethod]
-    public void ConstructorThrowsWhenApiClientIsNull()
-    {
-        //Assert 
-        Assert.ThrowsExactly<ArgumentNullException>(() =>
-            new PokemonApiClientService(null!, _cacheMock.Object, _loggerMock.Object));
-    }
-
-    [TestMethod]
-    public void ConstructorThrowsWhenCacheIsNull()
-    {
-        //Assert 
-        Assert.ThrowsExactly<ArgumentNullException>(() =>
-            new PokemonApiClientService(_pokemonApiMock.Object, null!, _loggerMock.Object));
-    }
-
-    [TestMethod]
-    public async Task GetPokemonLogsAndCallsClient()
+    public void ConstructorRejectsNullApiClient()
     {
         // Arrange
-        SetupCacheMiss();
-        var searchId = "someSearchId";
-        using var cancellationTokenSource = new CancellationTokenSource();
-        var cancellationToken = cancellationTokenSource.Token;
-        var expectedPokemonDetail = new PokemonDetail(
-            1, searchId,
-            [], [], [], [], [],
-            "", [], null!, null!, null!,
-            [], [], [], [],
-            default, default, default, default, default);
+        using var services = CreateServices();
+        var cache = services.GetRequiredService<HybridCache>();
 
-        _pokemonRetrieveApiResponseMock
+        // Act and Assert
+        Assert.ThrowsExactly<ArgumentNullException>(()
+            => new PokemonApiClientService(null!, cache, _loggerMock.Object));
+    }
+
+    [TestMethod]
+    public void ConstructorRejectsNullCache()
+    {
+        // Act and Assert
+        Assert.ThrowsExactly<ArgumentNullException>(()
+            => new PokemonApiClientService(_pokemonApiMock.Object, null!, _loggerMock.Object));
+    }
+
+    [TestMethod]
+    public void ConstructorRejectsNullLogger()
+    {
+        // Arrange
+        using var services = CreateServices();
+        var cache = services.GetRequiredService<HybridCache>();
+
+        // Act and Assert
+        Assert.ThrowsExactly<ArgumentNullException>(()
+            => new PokemonApiClientService(_pokemonApiMock.Object, cache, null!));
+    }
+
+    [TestMethod]
+    public async Task GetPokemonByIdLogsAndReturnsDetailAndUsesCache()
+    {
+        // Arrange
+        using var services = CreateServices();
+        var service = CreateService(services);
+
+        var expectedPokemonDetail = CreateDetail();
+
+        using var cancellation = new CancellationTokenSource();
+        var cancellationToken = cancellation.Token;
+
+        _detailResponseMock
             .Setup(response => response.Ok())
             .Returns(expectedPokemonDetail);
 
         _pokemonApiMock
-            .Setup(api => api.PokemonRetrieveOrDefaultAsync(searchId, cancellationToken))
-            .ReturnsAsync(_pokemonRetrieveApiResponseMock.Object);
-
-        _pokemonApiClientService = new PokemonApiClientService(
-            _pokemonApiMock.Object,
-            _cacheMock.Object,
-            _loggerMock.Object);
+            .Setup(api => api.PokemonRetrieveOrDefaultAsync("pikachu", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_detailResponseMock.Object);
 
         // Act
-        var pokemonDetail = await _pokemonApiClientService.GetPokemon(searchId, cancellationToken);
+        var first = await service.GetPokemon("pikachu", cancellationToken);
+        var second = await service.GetPokemon("pikachu", cancellationToken);
 
         // Assert
-        Assert.AreEqual(expectedPokemonDetail, pokemonDetail);
-
-        VerifyLog(LogLevel.Information, "Getting Pokémon detail for id: someSearchId");
-
-        VerifyLog(LogLevel.Information, "Retrieved Pokémon detail for id: someSearchId");
-
-        _loggerMock.VerifyNoOtherCalls();
+        Assert.AreEqual(JsonSerializer.Serialize(expectedPokemonDetail), JsonSerializer.Serialize(first));
+        Assert.AreEqual(JsonSerializer.Serialize(expectedPokemonDetail), JsonSerializer.Serialize(second));
 
         _pokemonApiMock
-            .Verify(api => api.PokemonRetrieveOrDefaultAsync(searchId, cancellationToken),
-            Times.Once);
+            .Verify(api => api.PokemonRetrieveOrDefaultAsync("pikachu", It.IsAny<CancellationToken>()), 
+            Times.Once); // No second call to the Api should be made due to caching
 
         _pokemonApiMock.VerifyNoOtherCalls();
+
+        VerifyLog(LogLevel.Information, "Getting Pokémon detail for id: pikachu.", 2);
+
+        VerifyLog(LogLevel.Information, "Retrieved Pokémon detail for id: pikachu.", 2);
+
+        _loggerMock.VerifyNoOtherCalls();
     }
 
     [TestMethod]
-    public async Task GetPokemonReturnsNullWhenNotFound()
+    public async Task GetPokemonByPageLogsAndReturnsListAndUsesCache()
     {
         // Arrange
-        SetupCacheMiss();
-        var searchId = "nonExistentId";
+        using var services = CreateServices();
+        var service = CreateService(services);
 
-        _pokemonRetrieveApiResponseMock
+        var expectedPaginatedList = CreateList();
+
+        using var cancellation = new CancellationTokenSource();
+        var cancellationToken = cancellation.Token;
+
+        _listResponseMock
+            .Setup(response => response.Ok())
+            .Returns(expectedPaginatedList);
+
+        _pokemonApiMock
+            .Setup(api => api.PokemonListOrDefaultAsync(20, 0, default, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_listResponseMock.Object);
+
+        // Act
+        var first = await service.GetPokemon(20, 0, cancellationToken);
+        var second = await service.GetPokemon(20, 0, cancellationToken);
+
+        // Assert
+        Assert.AreEqual(JsonSerializer.Serialize(expectedPaginatedList), JsonSerializer.Serialize(first));
+        Assert.AreEqual(JsonSerializer.Serialize(expectedPaginatedList), JsonSerializer.Serialize(second));
+
+        _pokemonApiMock
+            .Verify(api => api.PokemonListOrDefaultAsync(20, 0, default, It.IsAny<CancellationToken>()), 
+            Times.Once); // No second call to the Api should be made due to caching
+
+        _pokemonApiMock.VerifyNoOtherCalls();
+
+        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit 20 and offset 0.", 2);
+
+        VerifyLog(LogLevel.Information, "Retrieved Pokémon list with limit 20 and offset 0.", 2);
+
+        _loggerMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task GetPokemonByIdLogsAndReturnsNullWhenApiResponseHasNoDetail()
+    {
+        // Arrange
+        using var services = CreateServices();
+        var service = CreateService(services);
+
+        using var cancellation = new CancellationTokenSource();
+        var cancellationToken = cancellation.Token;
+
+        _detailResponseMock
             .Setup(response => response.Ok())
             .Returns((PokemonDetail?)null);
 
         _pokemonApiMock
-            .Setup(api => api.PokemonRetrieveOrDefaultAsync(searchId))
-            .ReturnsAsync(_pokemonRetrieveApiResponseMock.Object);
-
-        _pokemonApiClientService = new PokemonApiClientService(
-            _pokemonApiMock.Object,
-            _cacheMock.Object,
-            _loggerMock.Object);
+            .Setup(api => api.PokemonRetrieveOrDefaultAsync("missing", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_detailResponseMock.Object);
 
         // Act
-        var pokemonDetail = await _pokemonApiClientService.GetPokemon(searchId);
+        var result = await service.GetPokemon("missing", cancellationToken);
 
         // Assert
-        Assert.IsNull(pokemonDetail);
-
-        VerifyLog(LogLevel.Information, "Getting Pokémon detail for id: nonExistentId");
-
-        VerifyLog(LogLevel.Warning, "Pokémon detail not found for id: nonExistentId");
-
-        _loggerMock.VerifyNoOtherCalls();
+        Assert.IsNull(result);
 
         _pokemonApiMock
-            .Verify(api => api.PokemonRetrieveOrDefaultAsync(searchId), 
+            .Verify(api => api.PokemonRetrieveOrDefaultAsync("missing", It.IsAny<CancellationToken>()), 
             Times.Once);
 
         _pokemonApiMock.VerifyNoOtherCalls();
-    }
 
-    [TestMethod]
-    public async Task GetPokemonReturnsCachedValueWhenAvailable()
-    {
-        // Arrange
-        var searchId = "cachedId";
-        var expectedPokemonDetail = new PokemonDetail(
-            1, searchId,
-            [], [], [], [], [],
-            "", [], null!, null!, null!,
-            [], [], [], [],
-            default, default, default, default, default);
+        VerifyLog(LogLevel.Information, "Getting Pokémon detail for id: missing.", 1);
 
-        _pokemonRetrieveApiResponseMock
-            .Setup(response => response.Ok())
-            .Returns(expectedPokemonDetail);
-
-        object? cachedResponse = _pokemonRetrieveApiResponseMock.Object;
-
-        _cacheMock
-            .Setup(cache => cache.TryGetValue($"pokemon:{searchId}", out cachedResponse))
-            .Returns(true);
-
-        _pokemonApiClientService = new PokemonApiClientService(
-            _pokemonApiMock.Object,
-            _cacheMock.Object,
-            _loggerMock.Object);
-
-        // Act
-        var pokemonDetail = await _pokemonApiClientService.GetPokemon(searchId);
-
-        // Assert
-        Assert.AreEqual(expectedPokemonDetail, pokemonDetail);
-
-        VerifyLog(LogLevel.Information, "Getting Pokémon detail for id: cachedId");
-
-        VerifyLog(LogLevel.Information, "Retrieved Pokémon detail for id: cachedId");
+        VerifyLog(LogLevel.Warning, "Pokémon detail not found for id: missing.", 1);
 
         _loggerMock.VerifyNoOtherCalls();
-
-        _cacheMock
-            .Verify(cache => cache.TryGetValue($"pokemon:{searchId}", out It.Ref<object?>.IsAny), 
-            Times.Once);
-
-        _cacheMock.VerifyNoOtherCalls();
-
-        _pokemonApiMock.Verify(api => api.PokemonRetrieveOrDefaultAsync(It.IsAny<string>()),
-            Times.Never);
     }
 
     [TestMethod]
-    public async Task GetPokemonListLogsAndCallsClient()
+    public async Task GetPokemonByPageReturnsNullWhenApiResponseHasNoList()
     {
         // Arrange
-        SetupCacheMiss();
-        var limit = 20;
-        var offset = 40;
-        using var cancellationTokenSource = new CancellationTokenSource();
-        var cancellationToken = cancellationTokenSource.Token;
-        var expectedPokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
+        using var services = CreateServices();
+        var service = CreateService(services);
 
-        _pokemonListApiResponseMock
-            .Setup(response => response.Ok())
-            .Returns(expectedPokemonList);
+        using var cancellation = new CancellationTokenSource();
+        var cancellationToken = cancellation.Token;
 
-        _pokemonApiMock
-            .Setup(api => api.PokemonListOrDefaultAsync(limit, offset, default, cancellationToken))
-            .ReturnsAsync(_pokemonListApiResponseMock.Object);
-
-        _pokemonApiClientService = new PokemonApiClientService(
-            _pokemonApiMock.Object,
-            _cacheMock.Object,
-            _loggerMock.Object);
-
-        // Act
-        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset, cancellationToken);
-
-        // Assert
-        Assert.AreSame(expectedPokemonList, pokemonList);
-
-        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit: 20 and offset: 40");
-
-        VerifyLog(LogLevel.Information, "Retrieved Pokémon list with limit: 20 and offset: 40");
-
-        _loggerMock.VerifyNoOtherCalls();
-
-        _pokemonApiMock
-            .Verify(api => api.PokemonListOrDefaultAsync(limit, offset, default, cancellationToken),
-            Times.Once);
-
-        _pokemonApiMock.VerifyNoOtherCalls();
-    }
-
-    [TestMethod]
-    public async Task GetPokemonListReturnsNullWhenNotFound()
-    {
-        // Arrange
-        SetupCacheMiss();
-        var limit = 20;
-        var offset = 40;
-
-        _pokemonListApiResponseMock
+        _listResponseMock
             .Setup(response => response.Ok())
             .Returns((PaginatedPokemonSummaryList?)null);
 
         _pokemonApiMock
-            .Setup(api => api.PokemonListOrDefaultAsync(limit, offset))
-            .ReturnsAsync(_pokemonListApiResponseMock.Object);
-
-        _pokemonApiClientService = new PokemonApiClientService(
-            _pokemonApiMock.Object,
-            _cacheMock.Object,
-            _loggerMock.Object);
+            .Setup(api => api.PokemonListOrDefaultAsync(20, 0, default, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_listResponseMock.Object);
 
         // Act
-        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset);
+        var result = await service.GetPokemon(20, 0, cancellationToken);
 
         // Assert
-        Assert.IsNull(pokemonList);
-
-        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit: 20 and offset: 40");
-
-        VerifyLog(LogLevel.Warning, "Pokémon list not found with limit: 20 and offset: 40");
-
-        _loggerMock.VerifyNoOtherCalls();
+        Assert.IsNull(result);
 
         _pokemonApiMock
-            .Verify(api => api.PokemonListOrDefaultAsync(limit, offset),
+            .Verify(api => api.PokemonListOrDefaultAsync(20, 0, default, It.IsAny<CancellationToken>()), 
             Times.Once);
 
         _pokemonApiMock.VerifyNoOtherCalls();
+
+        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit 20 and offset 0.", 1);
+
+        VerifyLog(LogLevel.Warning, "Pokémon list not found with limit 20 and offset 0.", 1);
+
+        _loggerMock.VerifyNoOtherCalls();
     }
 
     [TestMethod]
-    public async Task GetPokemonListReturnsCachedValueWhenAvailable()
+    public async Task GetPokemonByIdLogsAndPropagatesApiFailureAndDoesNotCacheFailure()
     {
         // Arrange
-        var limit = 20;
-        var offset = 40;
-        var expectedPokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
+        using var services = CreateServices();
+        var service = CreateService(services);
 
-        _pokemonListApiResponseMock
+        using var cancellation = new CancellationTokenSource();
+        var cancellationToken = cancellation.Token;
+
+        var expectedPokemonDetail = CreateDetail();
+
+        _detailResponseMock
             .Setup(response => response.Ok())
-            .Returns(expectedPokemonList);
+            .Returns(expectedPokemonDetail);
 
-        object? cachedResponse = _pokemonListApiResponseMock.Object;
+        _pokemonApiMock
+            .SetupSequence(api => api.PokemonRetrieveOrDefaultAsync("pikachu", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("Temporary failure"))
+            .ReturnsAsync(_detailResponseMock.Object);
 
-        _cacheMock
-            .Setup(cache => cache.TryGetValue($"pokemon:list:{limit}:{offset}", out cachedResponse))
-            .Returns(true);
-
-        _pokemonApiClientService = new PokemonApiClientService(
-            _pokemonApiMock.Object,
-            _cacheMock.Object,
-            _loggerMock.Object);
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => service.GetPokemon("pikachu", cancellationToken));
 
         // Act
-        var pokemonList = await _pokemonApiClientService.GetPokemon(limit, offset);
+        var result = await service.GetPokemon("pikachu", cancellationToken);
 
         // Assert
-        Assert.AreSame(expectedPokemonList, pokemonList);
+        Assert.AreEqual(JsonSerializer.Serialize(expectedPokemonDetail), JsonSerializer.Serialize(result));
 
-        VerifyLog(LogLevel.Information, "Getting Pokémon list with limit: 20 and offset: 40");
+        _pokemonApiMock
+            .Verify(api => api.PokemonRetrieveOrDefaultAsync("pikachu", It.IsAny<CancellationToken>()), 
+            Times.Exactly(2)); // One failed call and one successful call
 
-        VerifyLog(LogLevel.Information, "Retrieved Pokémon list with limit: 20 and offset: 40");
+        _pokemonApiMock.VerifyNoOtherCalls();
+
+        VerifyLog(LogLevel.Information, "Getting Pokémon detail for id: pikachu.", 2);
+
+        VerifyLog(LogLevel.Information, "Retrieved Pokémon detail for id: pikachu.", 1);
 
         _loggerMock.VerifyNoOtherCalls();
-
-        _cacheMock
-            .Verify(cache => cache.TryGetValue($"pokemon:list:{limit}:{offset}", out It.Ref<object?>.IsAny),
-            Times.Once);
-
-        _cacheMock.VerifyNoOtherCalls();
-
-        _pokemonApiMock.Verify(api => api.PokemonListOrDefaultAsync(limit, offset),
-            Times.Never);
     }
 
-    private void SetupCacheMiss()
+    private PokemonApiClientService CreateService(ServiceProvider services) =>
+        new(_pokemonApiMock.Object, services.GetRequiredService<HybridCache>(), _loggerMock.Object);
+
+    private static ServiceProvider CreateServices(IDistributedCache? distributedCache = null)
     {
-        var cacheEntryMock = new Mock<ICacheEntry>();
+        var services = new ServiceCollection().AddLogging();
 
-        _cacheMock
-            .Setup(cache => cache.TryGetValue(It.IsAny<object>(), out It.Ref<object?>.IsAny))
-            .Returns(false);
+        if (distributedCache is not null)
+        {
+            services.AddSingleton(distributedCache);
+        }
 
-        _cacheMock
-            .Setup(cache => cache.CreateEntry(It.IsAny<object>()))
-            .Returns(cacheEntryMock.Object);
+        _ = new HostConfiguration(services);
+        services.AddCustomHybridCache();
+
+        return services.BuildServiceProvider();
     }
 
-    private void VerifyLog(LogLevel logLevel, string log)
+    private static PokemonDetail CreateDetail() => new(
+        25, "pikachu", [new PokemonAbility(1, new AbilitySummary("static", "ability-url"), true)],
+        [], [], [], [], "encounters-url", [], new PokemonSpeciesSummary("pikachu", "species-url"),
+        new PokemonSprites(frontDefault: "front-url",
+            other: new PokemonSpritesOther(officialArtwork: new PokemonSpritesOtherOfficialArtwork("art-url", "shiny-art-url")),
+            versions: new Dictionary<string, Dictionary<string, object>>
+            {
+                ["generation-i"] = new() { ["red-blue"] = new Dictionary<string, string> { ["front_default"] = "classic-url" } }
+            }),
+        new PokemonCries("latest-url", "legacy-url"), [], [], [], [], 112, 4, true, 35, 60);
+
+    private static PaginatedPokemonSummaryList CreateList() =>
+        new(1302, [new PokemonSummary("pikachu", "pokemon-url")], "next-url", "previous-url");
+
+    private void VerifyLog(LogLevel logLevel, string log, int times)
     {
         _loggerMock
             .Verify(x => x.Log(logLevel, It.IsAny<EventId>(),
             It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains(log)),
             It.IsAny<Exception>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-            Times.Once);
+            Times.Exactly(times));
     }
 }
