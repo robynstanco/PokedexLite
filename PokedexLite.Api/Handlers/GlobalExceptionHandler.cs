@@ -17,10 +17,9 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         ?? throw new ArgumentNullException(nameof(problemDetailsService));
 
     /// <inheritdoc/>
-    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, 
-        Exception exception, CancellationToken cancellationToken)
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        _logger.LogError(exception, "An unhandled exception occurred. TraceId: {TraceId}", 
+        _logger.LogError(exception, "An unhandled exception occurred. TraceId: {TraceId}.", 
             httpContext.TraceIdentifier);
 
         httpContext.Response.StatusCode = exception switch
@@ -50,7 +49,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 
         if (!hasWrittenProblemDetails)
         {
-            _logger.LogError("Failed to write ProblemDetails response for TraceId: {TraceId}",
+            _logger.LogError("Failed to write ProblemDetails response for TraceId: {TraceId}.",
                 httpContext.TraceIdentifier);
         }
 

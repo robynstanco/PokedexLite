@@ -1,5 +1,5 @@
 using PokedexLite.Api.Handlers;
-using PokedexLite.Api.Services;
+using PokedexLite.Api.Extensions;
 using PokedexLite.Api.Services.Implementations;
 using PokedexLite.Api.Services.Interfaces;
 using PokeSharp.Client;
@@ -37,7 +37,7 @@ public class Program
 
         builder.Services.AddControllers();
 
-        // Configure Global ProblemDetails and ExceptionHandler.
+        // Configure ProblemDetails and ExceptionHandler.
         builder.Services.AddProblemDetails(options =>
         {
             options.CustomizeProblemDetails = details =>
@@ -48,10 +48,12 @@ public class Program
         });
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-        // Configure caching, logging, OpenApi, and additional services.
-        builder.Services.AddPokemonCache();
+        // Configure hybrid caching, logging, and OpenApi.
+        builder.Services.AddCustomHybridCache();
         builder.Services.AddLogging();
         builder.Services.AddOpenApi();
+
+        // Configure additional services.
         builder.Services.AddSingleton<IPokemonApiClientService, PokemonApiClientService>();
 
         var app = builder.Build();

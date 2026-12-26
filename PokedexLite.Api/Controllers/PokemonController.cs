@@ -13,7 +13,7 @@ public class PokemonController(IPokemonApiClientService pokemonApiClientService)
 {
     private const int MaximumPageSize = 100;
 
-    private readonly IPokemonApiClientService _pokemonApiClientService = pokemonApiClientService 
+    private readonly IPokemonApiClientService _pokemonApiClientService = pokemonApiClientService
         ?? throw new ArgumentNullException(nameof(pokemonApiClientService));
 
     /// <summary>
@@ -24,12 +24,11 @@ public class PokemonController(IPokemonApiClientService pokemonApiClientService)
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The paginated list of Pokémon summaries.</returns>
     [HttpGet]
-    public async Task<IActionResult> GetPokemon([FromQuery] int limit = 50, [FromQuery] int offset = 0,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetPokemon([FromQuery] int limit = 50, [FromQuery] int offset = 0, CancellationToken cancellationToken = default)
     {
         if (limit < 1 || limit > MaximumPageSize || offset < 0)
         {
-            return BadRequest("Limit must be between 1 and 100 and offset must be greater than or equal to 0.");
+            return BadRequest($"Limit must be between 1 and {MaximumPageSize} and offset must be greater than or equal to 0.");
         }
 
         var paginatedPokemonSummaryList = await _pokemonApiClientService.GetPokemon(limit, offset, cancellationToken);

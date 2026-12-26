@@ -8,8 +8,7 @@ namespace PokedexLite.Api.Services.Interfaces;
 public interface IPokemonApiClientService
 {
     /// <summary>
-    /// Get a paginated list of Pokémon summaries.
-    /// Caching is used to reduce the number of calls to the Pokémon Api.
+    /// Get a paginated list of Pokémon summaries. Caching is used to reduce the number of calls to the PokémonApi.
     /// </summary>
     /// <param name="limit">Number of results to return per page.</param>
     /// <param name="offset">The initial index from which to return the results.</param>
@@ -18,8 +17,7 @@ public interface IPokemonApiClientService
     Task<PaginatedPokemonSummaryList?> GetPokemon(int limit, int offset, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Get the Pokémon detail by its id (or friendly name).
-    /// Caching is used to reduce the number of calls to the Pokémon Api.
+    /// Get the Pokémon detail by its id (or friendly name). Caching is used to reduce the number of calls to the PokémonApi.
     /// </summary>
     /// <param name="id">The id (or friendly name) of the Pokémon.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
