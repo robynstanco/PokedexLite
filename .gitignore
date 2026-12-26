@@ -426,7 +426,6 @@ FodyWeavers.xsd
 #*.lscache
 
 # React UI files
-/pokedexlite.ui/package-lock.json
 /pokedexlite.ui/.vscode
 /pokedexlite.ui/coverage/
 dist/

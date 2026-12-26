@@ -31,6 +31,9 @@ permissions:
 jobs:
   provision:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pokedexlite-azure-operations
+      queue: max
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

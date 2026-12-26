@@ -4,30 +4,26 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    branches:
+      - master
   workflow_dispatch:
     inputs:
       resource_group:
         description: Azure resource group created by Provision Azure infrastructure
-        default: pokedexlite_resource_group
         required: false
         type: string
       static_web_app_name:
         description: Azure Static Web App name created by Provision Azure infrastructure
-        default: pokedexlite
         required: false
         type: string
       api_app_name:
         description: Azure App Service name created by Provision Azure infrastructure
-        default: pokedexlite
         required: false
         type: string
 
 permissions:
   contents: read
-
-concurrency:
-  group: azure-deploy-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   build-and-test:
@@ -43,7 +39,11 @@ jobs:
 
       - name: Install UI dependencies
         working-directory: pokedexlite.ui
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint UI
+        working-directory: pokedexlite.ui
+        run: npm run lint
 
       - name: Test UI
         working-directory: pokedexlite.ui
@@ -54,6 +54,7 @@ jobs:
         run: npm run build
 
       - name: Upload UI build
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: ui-build
@@ -70,14 +71,17 @@ jobs:
         run: dotnet test PokedexLite.Api.Tests/PokedexLite.Api.Tests.csproj --configuration Release
 
       - name: Publish API
+        if: github.event_name != 'pull_request'
         run: dotnet publish PokedexLite.Api/PokedexLite.Api.csproj --configuration Release --output "$RUNNER_TEMP/api-publish"
 
       - name: Package API
+        if: github.event_name != 'pull_request'
         run: |
           cd "$RUNNER_TEMP/api-publish"
           zip -q -r "$RUNNER_TEMP/api.zip" .
 
       - name: Upload API package
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: api-package
@@ -86,8 +90,12 @@ jobs:
           retention-days: 1
 
   publish:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
+    concurrency:
+      group: pokedexlite-azure-operations
+      queue: max
     permissions:
       contents: read
       id-token: write
