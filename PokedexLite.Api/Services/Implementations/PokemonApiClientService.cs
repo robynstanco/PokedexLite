@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+﻿using Microsoft.Extensions.Caching.Hybrid;
 using PokedexLite.Api.Services.Interfaces;
 using PokeSharp.Api;
 using PokeSharp.Model;
@@ -9,14 +9,15 @@ namespace PokedexLite.Api.Services.Implementations;
 /// The Pokémon Api Client Service Implementation.
 /// </summary>
 /// <param name="pokemonApi">The Pokémon Api client.</param>
+/// <param name="cache">The hybrid cache.</param>
 /// <param name="logger">The logger.</param>
 public class PokemonApiClientService(IPokemonApi pokemonApi, 
-    IMemoryCache cache, ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
+    HybridCache cache, ILogger<PokemonApiClientService> logger) : IPokemonApiClientService
 {
     private readonly IPokemonApi _pokemonApi = pokemonApi
         ?? throw new ArgumentNullException(nameof(pokemonApi));
 
-    private readonly IMemoryCache _cache = cache
+    private readonly HybridCache _cache = cache
         ?? throw new ArgumentNullException(nameof(cache));
 
     private readonly ILogger<PokemonApiClientService> _logger = logger
@@ -32,14 +33,9 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
 
         var cacheKey = $"pokemon:list:{limit}:{offset}";
 
-        var pokemonListApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
-        {
-            entry = SetCacheOptions(entry);
-
-            return await _pokemonApi.PokemonListOrDefaultAsync(limit, offset, cancellationToken: cancellationToken);
-        });
-
-        var paginatedPokemonSummaryList = pokemonListApiResponse?.Ok();
+        var paginatedPokemonSummaryList = await _cache.GetOrCreateAsync(cacheKey,
+            async token => (await _pokemonApi.PokemonListOrDefaultAsync(limit, offset, cancellationToken: token))?.Ok(),
+            cancellationToken: cancellationToken);
 
         if (paginatedPokemonSummaryList is null)
         {
@@ -62,16 +58,11 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
 
         _logger.LogInformation("Getting Pokémon detail for id: {id}", id);
 
-        var cacheKey = $"pokemon:{id}";
+        var cacheKey = $"pokemon:detail:{id}";
 
-        var pokemonApiResponse = await _cache.GetOrCreateAsync(cacheKey, async entry =>
-        {
-            entry = SetCacheOptions(entry);
-
-            return await _pokemonApi.PokemonRetrieveOrDefaultAsync(id, cancellationToken);
-        });
-
-        var pokemonDetail = pokemonApiResponse?.Ok();
+        var pokemonDetail = await _cache.GetOrCreateAsync(cacheKey,
+            async token => (await _pokemonApi.PokemonRetrieveOrDefaultAsync(id, token))?.Ok(),
+            cancellationToken: cancellationToken);
         
         if(pokemonDetail is null)
         {
@@ -83,15 +74,5 @@ public class PokemonApiClientService(IPokemonApi pokemonApi,
         _logger.LogInformation("Retrieved Pokémon detail for id: {id}", id);
 
         return pokemonDetail;
-    }
-
-    private static ICacheEntry SetCacheOptions(ICacheEntry entry)
-    {
-        entry.SetSlidingExpiration(TimeSpan.FromSeconds(30))
-             .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
-             .SetPriority(CacheItemPriority.High)
-             .SetSize(2048);
-
-        return entry;
     }
 }
