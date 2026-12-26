@@ -1,26 +1,27 @@
 name: Build, test, and publish
 
 on:
-  push:
-    branches:
-      - master
-  pull_request:
-    branches:
-      - master
-  workflow_dispatch:
+  workflow_call:
     inputs:
       resource_group:
         description: Azure resource group created by Provision Azure infrastructure
-        required: false
+        required: true
         type: string
       static_web_app_name:
         description: Azure Static Web App name created by Provision Azure infrastructure
-        required: false
+        required: true
         type: string
       api_app_name:
         description: Azure App Service name created by Provision Azure infrastructure
-        required: false
+        required: true
         type: string
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
 
 permissions:
   contents: read
@@ -54,7 +55,6 @@ jobs:
         run: npm run build
 
       - name: Upload UI build
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: ui-build
@@ -71,17 +71,14 @@ jobs:
         run: dotnet test PokedexLite.Api.Tests/PokedexLite.Api.Tests.csproj --configuration Release
 
       - name: Publish API
-        if: github.event_name != 'pull_request'
         run: dotnet publish PokedexLite.Api/PokedexLite.Api.csproj --configuration Release --output "$RUNNER_TEMP/api-publish"
 
       - name: Package API
-        if: github.event_name != 'pull_request'
         run: |
           cd "$RUNNER_TEMP/api-publish"
           zip -q -r "$RUNNER_TEMP/api.zip" .
 
       - name: Upload API package
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: api-package
@@ -90,7 +87,6 @@ jobs:
           retention-days: 1
 
   publish:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     concurrency:
@@ -100,9 +96,9 @@ jobs:
       contents: read
       id-token: write
     env:
-      AZURE_RESOURCE_GROUP: ${{ inputs.resource_group || vars.AZURE_RESOURCE_GROUP }}
-      AZURE_STATIC_WEB_APP_NAME: ${{ inputs.static_web_app_name || vars.AZURE_STATIC_WEB_APP_NAME }}
-      AZURE_API_APP_NAME: ${{ inputs.api_app_name || vars.AZURE_API_APP_NAME }}
+      AZURE_RESOURCE_GROUP: ${{ inputs.resource_group }}
+      AZURE_STATIC_WEB_APP_NAME: ${{ inputs.static_web_app_name }}
+      AZURE_API_APP_NAME: ${{ inputs.api_app_name }}
     steps:
       - name: Validate Azure resource configuration
         env:

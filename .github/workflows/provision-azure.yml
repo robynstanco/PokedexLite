@@ -1,6 +1,9 @@
 name: Provision Azure infrastructure
 
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
     inputs:
       resource_group:
@@ -34,7 +37,20 @@ jobs:
     concurrency:
       group: pokedexlite-azure-operations
       queue: max
+    env:
+      AZURE_RESOURCE_GROUP: ${{ inputs.resource_group || vars.AZURE_RESOURCE_GROUP }}
+      AZURE_LOCATION: ${{ inputs.location || vars.AZURE_LOCATION }}
+      AZURE_STATIC_WEB_APP_NAME: ${{ inputs.static_web_app_name || vars.AZURE_STATIC_WEB_APP_NAME }}
+      AZURE_API_APP_NAME: ${{ inputs.api_app_name || vars.AZURE_API_APP_NAME }}
+      AZURE_APP_SERVICE_PLAN_NAME: ${{ inputs.app_service_plan_name || vars.AZURE_APP_SERVICE_PLAN_NAME }}
     steps:
+      - name: Validate Azure resource configuration
+        run: |
+          if [ -z "$AZURE_RESOURCE_GROUP" ] || [ -z "$AZURE_LOCATION" ] || [ -z "$AZURE_STATIC_WEB_APP_NAME" ] || [ -z "$AZURE_API_APP_NAME" ] || [ -z "$AZURE_APP_SERVICE_PLAN_NAME" ]; then
+            echo "Provide all Azure resource names and the location as workflow inputs or repository variables." >&2
+            exit 1
+          fi
+
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -50,9 +66,9 @@ jobs:
         with:
           scope: subscription
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          region: ${{ inputs.location }}
+          region: ${{ env.AZURE_LOCATION }}
           template: infra/resource-group.json
-          parameters: resourceGroupName=${{ inputs.resource_group }} location=${{ inputs.location }}
+          parameters: resourceGroupName=${{ env.AZURE_RESOURCE_GROUP }} location=${{ env.AZURE_LOCATION }}
           deploymentMode: Incremental
 
       - name: Provision React and API hosting
@@ -60,9 +76,9 @@ jobs:
         uses: azure/arm-deploy@v2
         with:
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          resourceGroupName: ${{ inputs.resource_group }}
+          resourceGroupName: ${{ env.AZURE_RESOURCE_GROUP }}
           template: infra/main.json
-          parameters: staticWebAppName=${{ inputs.static_web_app_name }} apiAppName=${{ inputs.api_app_name }} appServicePlanName=${{ inputs.app_service_plan_name }} location=${{ inputs.location }}
+          parameters: staticWebAppName=${{ env.AZURE_STATIC_WEB_APP_NAME }} apiAppName=${{ env.AZURE_API_APP_NAME }} appServicePlanName=${{ env.AZURE_APP_SERVICE_PLAN_NAME }} location=${{ env.AZURE_LOCATION }}
           deploymentMode: Incremental
 
       - name: Show deployed endpoints
@@ -72,3 +88,15 @@ jobs:
         run: |
           printf 'React: %s\n' "$REACT_URL"
           printf 'API: %s\n' "$API_URL"
+
+  build-test-publish:
+    needs: provision
+    uses: ./.github/workflows/build-test-publish.yml
+    with:
+      resource_group: ${{ inputs.resource_group || vars.AZURE_RESOURCE_GROUP }}
+      static_web_app_name: ${{ inputs.static_web_app_name || vars.AZURE_STATIC_WEB_APP_NAME }}
+      api_app_name: ${{ inputs.api_app_name || vars.AZURE_API_APP_NAME }}
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
