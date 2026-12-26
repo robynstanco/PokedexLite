@@ -51,10 +51,13 @@ public class GlobalExceptionHandlerTests
             TraceIdentifier = "test-trace-id"
         };
         httpContext.Request.Path = "/api/pokemon/1";
+
         var exception = CreateException(exceptionName);
+        var beforeHandling = DateTime.UtcNow;
 
         // Act
         var handled = await _handler.TryHandleAsync(httpContext, exception, CancellationToken.None);
+        var afterHandling = DateTime.UtcNow;
 
         // Assert
         Assert.IsTrue(handled);
@@ -68,7 +71,11 @@ public class GlobalExceptionHandlerTests
         Assert.AreEqual(exception.Message, problemDetails.Detail);
         Assert.AreEqual(httpContext.Request.Path.ToString(), problemDetails.Instance);
         Assert.AreEqual("test-trace-id", problemDetails.Extensions["traceId"]);
+
         Assert.IsInstanceOfType<DateTime>(problemDetails.Extensions["timestamp"]);
+        var timestamp = (DateTime)problemDetails.Extensions["timestamp"];
+        Assert.IsTrue(timestamp >= beforeHandling && timestamp <= afterHandling,
+            $"Timestamp '{timestamp:O}' should be created while handling the exception.");
 
         VerifyLog(LogLevel.Error, "test-trace-id");
 
@@ -82,7 +89,11 @@ public class GlobalExceptionHandlerTests
     }
 
     [TestMethod]
-    public async Task TryHandleAsyncReturnsFalseAndLogsWhenProblemDetailsCannotBeWritten()
+    [DataRow("ArgumentNullException", StatusCodes.Status400BadRequest)]
+    [DataRow("ArgumentException", StatusCodes.Status400BadRequest)]
+    [DataRow("KeyNotFoundException", StatusCodes.Status404NotFound)]
+    [DataRow("InvalidOperationException", StatusCodes.Status500InternalServerError)]
+    public async Task TryHandleAsyncReturnsFalseAndLogsWhenProblemDetailsCannotBeWritten(string exceptionName, int expectedStatusCode)
     {
         // Arrange
         _problemDetailsServiceMock
@@ -95,17 +106,59 @@ public class GlobalExceptionHandlerTests
             TraceIdentifier = "failed-write-trace-id"
         };
 
-        var exception = new InvalidOperationException("Something went wrong");
+        var exception = CreateException(exceptionName);
 
         // Act
         var handled = await _handler.TryHandleAsync(httpContext, exception, CancellationToken.None);
 
         // Assert
         Assert.IsFalse(handled);
-        Assert.AreEqual(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
+        Assert.AreEqual(expectedStatusCode, httpContext.Response.StatusCode);
 
         VerifyLog(LogLevel.Error, "An unhandled exception occurred. TraceId: failed-write-trace-id.");
+
         VerifyLog(LogLevel.Error, "Failed to write ProblemDetails response for TraceId: failed-write-trace-id.");
+
+        _loggerMock.VerifyNoOtherCalls();
+
+        _problemDetailsServiceMock
+            .Verify(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()),
+            Times.Once);
+
+        _problemDetailsServiceMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow("ArgumentNullException", StatusCodes.Status400BadRequest)]
+    [DataRow("ArgumentException", StatusCodes.Status400BadRequest)]
+    [DataRow("KeyNotFoundException", StatusCodes.Status404NotFound)]
+    [DataRow("InvalidOperationException", StatusCodes.Status500InternalServerError)]
+    public async Task TryHandleAsyncPropagatesProblemDetailsWriteException(string exceptionName, int expectedStatusCode)
+    {
+        // Arrange
+        var expectedException = new InvalidOperationException("Unable to write problem details.");
+
+        _problemDetailsServiceMock
+            .Setup(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()))
+            .ThrowsAsync(expectedException);
+
+        _handler = new GlobalExceptionHandler(_loggerMock.Object, _problemDetailsServiceMock.Object);
+        var httpContext = new DefaultHttpContext
+        {
+            TraceIdentifier = "write-exception-trace-id"
+        };
+
+        var exception = CreateException(exceptionName);
+
+        // Act
+        var propagatedException = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
+            _handler.TryHandleAsync(httpContext, exception, CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.AreSame(expectedException, propagatedException);
+        Assert.AreEqual(expectedStatusCode, httpContext.Response.StatusCode);
+
+        VerifyLog(LogLevel.Error, "An unhandled exception occurred. TraceId: write-exception-trace-id.");
 
         _loggerMock.VerifyNoOtherCalls();
 
