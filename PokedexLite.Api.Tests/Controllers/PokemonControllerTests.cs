@@ -113,6 +113,48 @@ public class PokemonControllerTests
     }
 
     [TestMethod]
+    [DataRow(0, 0)]
+    [DataRow(101, 0)]
+    [DataRow(1, -1)]
+    public async Task GetPokemonListReturnsBadRequestForPaginationBoundaryValues(int limit, int offset)
+    {
+        // Arrange
+        _pokemonController = new PokemonController(_pokemonApiClientServiceMock.Object);
+
+        // Act
+        var result = await _pokemonController.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.IsInstanceOfType<BadRequestObjectResult>(result);
+        _pokemonApiClientServiceMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(100)]
+    public async Task GetPokemonListAcceptsPaginationLimitBoundaries(int limit)
+    {
+        // Arrange
+        const int offset = 0;
+        var pokemonList = new PaginatedPokemonSummaryList(limit, [], default, default);
+        _pokemonApiClientServiceMock
+            .Setup(service => service.GetPokemon(limit, offset, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pokemonList);
+        _pokemonController = new PokemonController(_pokemonApiClientServiceMock.Object);
+
+        // Act
+        var result = await _pokemonController.GetPokemon(limit, offset);
+
+        // Assert
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreSame(pokemonList, ((OkObjectResult)result).Value);
+        _pokemonApiClientServiceMock.Verify(
+            service => service.GetPokemon(limit, offset, It.IsAny<CancellationToken>()),
+            Times.Once);
+        _pokemonApiClientServiceMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public async Task GetPokemonListReturnsOkWhenPokemonsAreFound()
     {
         // Arrange
