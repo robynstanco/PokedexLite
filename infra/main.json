@@ -56,7 +56,8 @@
       "location": "[parameters('location')]",
       "kind": "app,linux",
       "dependsOn": [
-        "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]"
+        "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+        "[resourceId('Microsoft.Web/staticSites', parameters('staticWebAppName'))]"
       ],
       "properties": {
         "httpsOnly": true,
@@ -64,9 +65,7 @@
         "siteConfig": {
           "linuxFxVersion": "DOTNETCORE|10.0",
           "cors": {
-            "allowedOrigins": [
-              "[concat('https://', reference(resourceId('Microsoft.Web/staticSites', parameters('staticWebAppName')), '2022-09-01').defaultHostname)]"
-            ]
+            "allowedOrigins": []
           },
           "appSettings": [
             {

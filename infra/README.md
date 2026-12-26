@@ -22,6 +22,8 @@ The `Build, test, and publish` workflow runs on pushes to `master` or can be sta
 
 Manual runs can instead provide those three names as workflow inputs. The Azure identity used by both workflows needs subscription Contributor access to create the resource group and deploy infrastructure, and permissions to deploy to both apps.
 
+The API's ASP.NET Core CORS policy reads allowed origins from `Cors:AllowedOrigins`. Provisioning sets `Cors__AllowedOrigins__0` to the Static Web App's default HTTPS origin and clears the App Service CORS allowlist so it does not override the API policy. Update the application settings or template for additional origins; reprovisioning reapplies the template's settings.
+
 ## Provision
 
 Run **Actions → Provision Azure infrastructure → Run workflow** and provide a resource group, location, globally unique Static Web App name, globally unique API App Service name, and App Service plan name. The location input is used for a new resource group. If the resource group already exists, the workflow uses its existing location for both the resource group and hosting services; Azure does not allow changing a resource group's location, and using one location throughout avoids deployment-location conflicts. The React app uses the Free Static Web Apps tier. The API uses the Free F1 Linux App Service plan; availability and limits vary by region and subscription.
