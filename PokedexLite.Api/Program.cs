@@ -36,7 +36,7 @@ public class Program
 
         builder.Services.AddControllers();
 
-        // Configure Global ProblemDetails and ExceptionHandlers.
+        // Configure Global ProblemDetails and ExceptionHandler.
         builder.Services.AddProblemDetails(options =>
         {
             options.CustomizeProblemDetails = details =>
@@ -53,12 +53,10 @@ public class Program
             options.SizeLimit = 10_000;
         });
         builder.Services.AddLogging();
-        builder.Services.AddSingleton<IPokemonApiClientService, PokemonApiClientService>();
         builder.Services.AddOpenApi();
+        builder.Services.AddSingleton<IPokemonApiClientService, PokemonApiClientService>();
 
         var app = builder.Build();
-
-        app.UseExceptionHandler();
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
@@ -71,9 +69,14 @@ public class Program
             });
         }
 
+        app.UseExceptionHandler();
+
         app.UseHttpsRedirection();
+
         app.UseAuthorization();
+
         app.MapControllers();
+
         app.Run();
     }
 }
