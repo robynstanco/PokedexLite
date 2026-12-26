@@ -73,7 +73,9 @@ public class GlobalExceptionHandlerTests
         Assert.AreEqual("test-trace-id", problemDetails.Extensions["traceId"]);
 
         Assert.IsInstanceOfType<DateTime>(problemDetails.Extensions["timestamp"]);
-        var timestamp = (DateTime)problemDetails.Extensions["timestamp"];
+        var timestamp = problemDetails.Extensions["timestamp"] is DateTime value
+            ? value
+            : throw new AssertFailedException("timestamp should be a DateTime.");
         Assert.IsTrue(timestamp >= beforeHandling && timestamp <= afterHandling,
             $"Timestamp '{timestamp:O}' should be created while handling the exception.");
 
