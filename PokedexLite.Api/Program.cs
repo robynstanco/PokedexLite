@@ -37,6 +37,26 @@ public class Program
 
         builder.Services.AddControllers();
 
+        // Configure CORS policy for frontend applications.
+        const string frontendCorsPolicy = "FrontendCorsPolicy";
+
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy(frontendCorsPolicy, policy =>
+            {
+                var allowedOrigins = builder.Configuration
+                    .GetSection("Cors:AllowedOrigins")
+                    .Get<string[]>() ?? [];
+
+                if (allowedOrigins.Length > 0)
+                {
+                    policy.WithOrigins(allowedOrigins)
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                }
+            });
+        });
+
         // Configure ProblemDetails and ExceptionHandler.
         builder.Services.AddProblemDetails(options =>
         {
@@ -72,6 +92,8 @@ public class Program
         app.UseExceptionHandler();
 
         app.UseHttpsRedirection();
+
+        app.UseCors(frontendCorsPolicy);
 
         app.UseAuthorization();
 

@@ -22,6 +22,17 @@
   },
   "resources": [
     {
+      "type": "Microsoft.Web/staticSites",
+      "apiVersion": "2022-09-01",
+      "name": "[parameters('staticWebAppName')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "Free",
+        "tier": "Free"
+      },
+      "properties": {}
+    },
+    {
       "type": "Microsoft.Web/serverfarms",
       "apiVersion": "2022-03-01",
       "name": "[parameters('appServicePlanName')]",
@@ -51,20 +62,20 @@
         "httpsOnly": true,
         "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
         "siteConfig": {
-          "linuxFxVersion": "DOTNETCORE|10.0"
+          "linuxFxVersion": "DOTNETCORE|10.0",
+          "cors": {
+            "allowedOrigins": [
+              "[concat('https://', reference(resourceId('Microsoft.Web/staticSites', parameters('staticWebAppName')), '2022-09-01').defaultHostname)]"
+            ]
+          },
+          "appSettings": [
+            {
+              "name": "Cors__AllowedOrigins__0",
+              "value": "[concat('https://', reference(resourceId('Microsoft.Web/staticSites', parameters('staticWebAppName')), '2022-09-01').defaultHostname)]"
+            }
+          ]
         }
       }
-    },
-    {
-      "type": "Microsoft.Web/staticSites",
-      "apiVersion": "2022-09-01",
-      "name": "[parameters('staticWebAppName')]",
-      "location": "[parameters('location')]",
-      "sku": {
-        "name": "Free",
-        "tier": "Free"
-      },
-      "properties": {}
     }
   ],
   "outputs": {
